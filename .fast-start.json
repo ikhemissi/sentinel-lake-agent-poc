@@ -1,0 +1,35 @@
+{
+  "composition": "spike",
+  "source": {
+    "commit": "365d0e030925cc8c688406ab5afac20de258e0ef",
+    "describe": "v0.3.0-116-g365d0e0",
+    "dirty": true
+  },
+  "generated_at": "2026-12-08T19:22:59+00:00",
+  "blocks": [
+    "azure-root",
+    "monitoring",
+    "key-vault"
+  ],
+  "modules": [
+    "monitoring",
+    "key-vault"
+  ],
+  "answers": {
+    "project_name": "sentinel-lake-agent-poc",
+    "title": "Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents through the Sentinel MCP server",
+    "question": "Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?",
+    "time_box": "Step by step; stop and report after each step",
+    "azure_stack": false,
+    "litellm_gateway": false,
+    "apim_gateway": false,
+    "azure_base": false,
+    "azure_core": true,
+    "notes_mcp": false,
+    "chat_ui": false,
+    "foundry_agents": false,
+    "environment": "sentinel-lake-poc",
+    "location": "francecentral",
+    "author": "Iheb Khemissi"
+  }
+}

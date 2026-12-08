@@ -1,0 +1,12 @@
+# Architecture decision records
+
+One file per decision that is hard to reverse, `ADR-NNNN-<slug>.md`. An accepted ADR is not edited: a new one
+supersedes it. Every product assumption is marked **confirmed** (stated in current documentation, linked),
+**assumed** (inferred, to be checked by an experiment) or **unknown** (not found; may block).
+
+| ADR | Decision | Status |
+|---|---|---|
+| [0001](ADR-0001-mcp-or-api.md) | Lake through the Sentinel MCP server; Analytics tier and incidents through the Log Analytics query API; lake KQL REST API as fallback, all behind one tool interface | proposed |
+| [0002](ADR-0002-authentication.md) | App-only: the hosted agent's own Entra identity for every call; no user token, no secret | proposed |
+| [0003](ADR-0003-tier-routing.md) | A deterministic tier router in code decides Analytics or lake, logs why, and is unit-tested | proposed |
+| [0004](ADR-0004-agent-framework.md) | Microsoft Agent Framework (Python) as a Foundry hosted agent, behind a thin adapter | proposed |

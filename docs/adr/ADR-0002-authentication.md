@@ -12,10 +12,13 @@ Only a service principal or a managed identity may be used: no On-Behalf-Of, no 
 | B1 | Each Foundry hosted agent gets its own Entra identity (agent identity) at deployment, used for model calls, tools and downstream Azure services; without a user token, the agent acts with its own identity | confirmed | [Hosted agents](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents) |
 | B2 | Sentinel MCP tools may be used by "users, managed identities, or service principals" with at least Security Reader (or Security Operator, Security Administrator) | confirmed (prerelease) | [Data exploration collection](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-mcp-data-exploration-tool) |
 | B3 | The token audience for the built-in Sentinel MCP collections | unknown; the only documented value, `4500ebfb-89b6-4b14-a480-7f749797bfcd/.default` (Sentinel Platform Services), comes with the delegated permission `SentinelPlatform.DelegatedAccess` | [Sentinel MCP in Foundry](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-mcp-use-tool-azure-ai-foundry) |
-| B4 | The Sentinel MCP server accepts an app-only token (client credentials, managed identity or agent identity) | **unknown — blocking** | — |
+| B4 | The Sentinel MCP server accepts a token of the hosted agent's **agent identity** (the documentation names users, managed identities and service principals; an agent identity is a kind of service principal) | **unknown — blocking** | [Data exploration collection](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-mcp-data-exploration-tool) |
 | B5 | Foundry MCP connections support `project-managed-identity` and `agentic-identity` authentication with an audience | confirmed | [MCP tools in Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/model-context-protocol) |
 | B6 | For the lake KQL REST API with a service principal, "Entra ID roles and Defender XDR unified RBAC roles aren't supported"; which role works instead is not stated | confirmed / unknown | [Lake KQL query API](https://learn.microsoft.com/azure/sentinel/datalake/kql-queries-api) |
 | B7 | The Log Analytics query API needs a read role on the workspace (the example uses Reader); role changes take minutes to apply | confirmed | [Access the API](https://learn.microsoft.com/azure/azure-monitor/logs/api/access-api) |
+| B9 | The agent identity is a special service principal under an agent identity blueprint; Foundry creates it with no permissions, and its tokens come from the blueprint's federated credential (no secret). A hosted agent cannot be given a managed identity of our choice | confirmed / assumed (the last part: only the agent identity is documented) | [Agent identity](https://learn.microsoft.com/azure/foundry/agents/concepts/agent-identity) |
+| B10 | Entra Agent ID blocks highly privileged directory roles for agents; reader roles, including Security Reader, can be assigned | confirmed | [Authorization in Entra Agent ID](https://learn.microsoft.com/entra/agent-id/authorization-agent-id) |
+| B11 | Conditional Access can target agent identities specifically (block all, allow some, block risky) | confirmed | [Manage agent identities](https://learn.microsoft.com/entra/agent-id/manage-agent-identities-admin) |
 | B8 | Hosted-agent telemetry to Application Insights needs Monitoring Metrics Publisher for the agent identity | confirmed | [Hosted agent tracing](https://learn.microsoft.com/azure/foundry/observability/quickstarts/quickstart-tracing-hosted-agent) |
 
 ## Decision
@@ -27,14 +30,16 @@ Roles of the agent identity (to be confirmed by experiment 01):
 
 | Target | Role | Scope | Status |
 |---|---|---|---|
-| Sentinel MCP (lake) | Security Reader (Entra directory role) | Tenant | confirmed by B2; acceptance unknown (B4) |
+| Sentinel MCP (lake) | Security Reader (Entra directory role) | Tenant | assignable to an agent identity (B10); acceptance by the MCP server unknown (B4) |
 | Log Analytics query API (Analytics tier) | Log Analytics Reader | The Sentinel workspace | assumed (B7 names Reader; Log Analytics Reader is the narrower data-read role) |
 | Lake KQL REST API (fallback only) | The workspace's Azure read role (Log Analytics Reader) | The Sentinel workspace | unknown (B6) |
 | Foundry model | Azure AI User | The Foundry project | assumed |
 | Application Insights | Monitoring Metrics Publisher | The Application Insights resource | confirmed (B8) |
 
-Before the agent exists, experiment 01 checks B4 with a **user-assigned managed identity** on a small Azure-hosted
-probe (a Container Apps job), with the same roles. That keeps the test app-only without creating a secret.
+Experiment 01 checks B4 with the **real identity type**: a minimal hosted agent (no model call needed) whose code
+calls `list_sentinel_workspaces` and `query_lake` with its own agent identity, and records the token's audience and
+the response or error. A managed identity on another host would not prove it: the agent identity gets its tokens
+through the blueprint (B9) and Conditional Access can treat agents differently (B11).
 
 ## Why hard to reverse
 
@@ -44,7 +49,11 @@ role assignments and re-running every measurement.
 
 ## Consequences
 
-- Assigning an Entra directory role needs a tenant administrator: a prerequisite to check with the tenant used.
+- Assigning an Entra directory role needs a tenant administrator (Privileged Role Administrator or Global
+  Administrator): a prerequisite to check with the tenant used.
+- The agent identity exists only once the agent is deployed, so its role assignments are a post-deployment step
+  (azd `postdeploy` hook), not Terraform at provision time.
+- Each new agent (or a re-created one) has a new identity, and its roles must be assigned again.
 - If B4 is refused, the lake path switches to the REST fallback ([ADR-0001](ADR-0001-mcp-or-api.md)) and the refusal is
   recorded as a blocking gotcha, with the exact error.
 - Local runs (unit tests, the benchmark driver) never call Sentinel with a user token; they use fakes, or call the
@@ -56,4 +65,5 @@ role assignments and re-running every measurement.
 |---|---|
 | OAuth identity passthrough (Foundry custom collection) | Delegated user flow with consent: excluded by R1 |
 | Service principal with a client secret | A secret to store and rotate; a managed identity or the agent identity does the same without one |
+| A user-assigned managed identity for the agent | Not available for hosted agents (B9); a test with one would not prove the agent identity works |
 | Project managed identity for tools | Foundry uses it for the platform (for example image pulls); the agent identity is the documented run-time identity (B1) |

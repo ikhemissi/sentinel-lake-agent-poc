@@ -6,14 +6,22 @@
 
 ## The setup
 
-TODO: what runs where, in a few sentences, and with which identities; then the diagram of the components (a
-`flowchart`, one arrow per call, labelled with the identity it uses).
+A SOC analyst asks the agent a question. The agent is a Microsoft Agent Framework agent hosted in Microsoft Foundry,
+and every call it makes uses its own Entra identity (app-only, no user token, no secret). A tier router in its code
+sends each query to the Analytics tier first (Log Analytics query API) and to the data lake only when needed, through
+the Sentinel MCP server (or, if that refuses app-only tokens, the lake KQL REST API). Every run, model call and tool
+call is traced in Application Insights. Planned, step 1 ([decisions](docs/adr/README.md)):
 
 ```mermaid
 flowchart LR
-    user(["User"]) --> client["TODO: client or agent"]
-    client -->|"TODO: identity"| service["TODO: what the spike examines"]
-    service --> dependency["TODO: what it calls"]
+    analyst(["SOC analyst"]) -->|"Foundry Responses API"| agent["Hosted agent<br/>(Agent Framework, tier router)"]
+    agent -->|"agent identity"| model["Foundry model"]
+    agent -->|"agent identity · Log Analytics Reader"| analytics["Analytics tier<br/>(Log Analytics query API)"]
+    agent -->|"agent identity · Security Reader"| mcp["Sentinel MCP server<br/>(Data exploration: query_lake)"]
+    agent -.->|"fallback, agent identity"| lakeapi["Lake KQL REST API"]
+    mcp --> lake["Sentinel data lake"]
+    lakeapi -.-> lake
+    agent -->|"OpenTelemetry"| appi["Application Insights"]
 ```
 
 ## Key findings
@@ -27,7 +35,10 @@ The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FIND
 
 | Document | Content |
 |---|---|
-| [Questions](docs/QUESTIONS.md) | What the spike must answer, and the status of each question |
+| [PRD](docs/PRD.md) | Objectives, acceptance criteria, requirements, plan |
+| [Decisions](docs/adr/README.md) | MCP or API, authentication, tier routing, agent framework |
+| [Gotchas](GOTCHAS.md) | Limits and quirks, with their status and source |
+| [Questions](docs/QUESTIONS.md) | What the spike must answer, the status of each question, and the blocking unknowns |
 | [Experiments](docs/experiments/README.md) | One file per experiment, numbered |
 | [Findings](docs/FINDINGS.md) | The answers, with links to the evidence |
 | [Retest plan](docs/RETEST-PLAN.md) | What to run again when a product changes |

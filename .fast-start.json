@@ -9,11 +9,13 @@
   "blocks": [
     "azure-root",
     "monitoring",
-    "key-vault"
+    "key-vault",
+    "foundry"
   ],
   "modules": [
     "monitoring",
-    "key-vault"
+    "key-vault",
+    "foundry-project"
   ],
   "answers": {
     "project_name": "sentinel-lake-agent-poc",

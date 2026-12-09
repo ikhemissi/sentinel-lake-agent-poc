@@ -46,11 +46,15 @@ Sentinel and are not mixed with the security data the agent reads.
     workspace … Microsoft Sentinel data lake billing will replace Azure Monitor billing."* After that: Analytics plan, retention 90, total 180
     (90 days in the lake). No `msg-resources-…` managed identity or `Microsoft.SentinelPlatformServices` resource appeared, and the portal did not ask
     for a billing resource group (`rg-sentinel-lake-billing` stays unused).
-12. Pending: probe the lake KQL API until it answers, then load test data ([G5](../../GOTCHAS.md): 90 to 120 minutes).
+12. Lake KQL API probed every 5 minutes from 12:23 to 14:39 (including 108 minutes after step 11): **every answer was 404 `TenantNotFound`**.
+13. Sentinel MCP server (`https://sentinel.microsoft.com/mcp/data-exploration`, user token, audience `4500ebfb-89b6-4b14-a480-7f749797bfcd`) at 14:45:
+    the MCP `initialize` call returned **HTTP 404 `{"error":{"code":"TenantNotFound","message":"Tenant not registered"}}`**, as did `tools/call`.
 
 ## Result
 
-Steps 1 to 11 done. Step 12 is pending.
+Steps 1 to 13 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is unknown whether
+this is a provisioning delay or a gap between the integrated lake tier and these endpoints.
 
 The documentation says the data lake no longer needs a separate onboarding since September 2026: onboarding Sentinel and
 connecting the workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management

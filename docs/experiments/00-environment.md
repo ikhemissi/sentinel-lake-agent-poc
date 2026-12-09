@@ -49,10 +49,13 @@ Sentinel and are not mixed with the security data the agent reads.
 12. Lake KQL API probed every 5 minutes from 12:23 to 14:39 (including 108 minutes after step 11): **every answer was 404 `TenantNotFound`**.
 13. Sentinel MCP server (`https://sentinel.microsoft.com/mcp/data-exploration`, user token, audience `4500ebfb-89b6-4b14-a480-7f749797bfcd`) at 14:45:
     the MCP `initialize` call returned **HTTP 404 `{"error":{"code":"TenantNotFound","message":"Tenant not registered"}}`**, as did `tools/call`.
+14. Defender portal, Advanced hunting: no reference to the Analytics or Data Lake tiers (no tier or scope selector), although the
+    [what's new](https://learn.microsoft.com/azure/sentinel/whats-new) page says lake data is queried from Advanced hunting.
+15. Next check: re-probe the lake KQL API and the MCP server on 2026-12-10 in the morning (about 20 hours after step 11).
 
 ## Result
 
-Steps 1 to 13 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+Steps 1 to 14 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
 flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is unknown whether
 this is a provisioning delay or an expected difference for this onboarding.
 

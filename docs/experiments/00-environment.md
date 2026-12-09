@@ -28,14 +28,25 @@ Sentinel and are not mixed with the security data the agent reads.
 2. `azd env new`, `azd hooks run preprovision` (state backend), `azd provision --preview`: 7 to add, 0 to change, 0 to destroy.
 3. `azd provision`: 7 resources added in 5 min 9 s.
 4. Check: the Sentinel onboarding state of the SIEM workspace exists (no customer-managed key); the incidents API answers (0 incidents).
-5. **Portal, by hand:** in the Defender portal, connect the SIEM workspace as the primary workspace (System → Settings → Microsoft Sentinel).
-6. **Portal, by hand:** in Table management, turn on the lake tier for the test tables, then wait 90 to 120 minutes ([G5](../../GOTCHAS.md)).
+5. Defender portal: the SIEM workspace was already **Connected**, with no action. New Sentinel workspaces are connected automatically
+   ([connect Sentinel to Defender](https://learn.microsoft.com/azure/sentinel/microsoft-sentinel-onboard)).
+6. The deployer's Owner role turned out to be inherited from the management group only (PIM shows it as "Active permanent", member type
+   *Inherited*). Added a direct Owner assignment on the subscription with `az role assignment create`.
+7. Lake KQL API probe with a user token (`POST https://api.securityplatform.microsoft.com/lake/kql/v2/rest/query`, token audience
+   `4500ebfb-89b6-4b14-a480-7f749797bfcd`): **HTTP 404 `TenantNotFound: Tenant not registered`**. Connecting the workspace did not provision the lake.
+8. Registered the `Microsoft.SentinelPlatformServices` resource provider, and created a separate resource group, `rg-sentinel-lake-billing`, for the lake's
+   billing. azd does not manage it, because deleting the lake's resource group suspends the lake
+   ([onboard from Defender](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-onboard-defender)), and `azd down` deletes `rg-sentinel-lake-poc`.
+9. **Portal, by hand:** System → Settings → Microsoft Sentinel → **Data lake** → **Start setup**, with resource group `rg-sentinel-lake-billing`
+   (up to 60 minutes).
+10. Probe the lake KQL API again; then turn on the lake tier for the test tables in Table management and wait 90 to 120 minutes ([G5](../../GOTCHAS.md)).
 
 ## Result
 
-Steps 1 to 4 done. Steps 5 and 6 are pending.
+Steps 1 to 8 done. Steps 9 and 10 are pending.
 
-The data lake no longer needs a separate onboarding. Since September 2026, onboarding Sentinel and connecting the
-workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management
-([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)).
+The documentation says the data lake no longer needs a separate onboarding since September 2026: onboarding Sentinel and
+connecting the workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management
+([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)). In this tenant, on 2026-12-09, the connected
+workspace alone did not provision the lake (step 7), and the Defender portal still offers the separate data lake setup.
 Experiment 01 checks first whether the MCP tools work with the built-in lake tier.

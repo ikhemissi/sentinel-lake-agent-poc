@@ -37,16 +37,23 @@ Sentinel and are not mixed with the security data the agent reads.
 8. Registered the `Microsoft.SentinelPlatformServices` resource provider, and created a separate resource group, `rg-sentinel-lake-billing`, for the lake's
    billing. azd does not manage it, because deleting the lake's resource group suspends the lake
    ([onboard from Defender](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-onboard-defender)), and `azd down` deletes `rg-sentinel-lake-poc`.
-9. **Portal, by hand:** System → Settings → Microsoft Sentinel → **Data lake** → **Start setup**, with resource group `rg-sentinel-lake-billing`
-   (up to 60 minutes).
-10. Probe the lake KQL API again; then turn on the lake tier for the test tables in Table management and wait 90 to 120 minutes ([G5](../../GOTCHAS.md)).
+9. Defender portal, 2026-12-09: the **Data lake → Start setup** page from the documentation does not exist in this tenant. Settings → Microsoft
+   Sentinel shows only *SIEM workspaces* (our workspace is **Primary**) and *UEBA*. There is no Microsoft Sentinel menu and no *Data lake exploration* entry.
+   Table settings are under **Setup and configuration → Data management → Data & connectors → Tables**.
+10. Lake KQL API probed every 5 minutes from 12:23: still 404 `TenantNotFound`.
+11. **Trigger found:** in Tables → `SecurityIncident` → Retention, we kept the **Analytics tier** (the *Data Lake tier* option is lake-only) and set
+    total retention to 180 days. Before saving, the portal showed: *"The change you initiated enables data lake in your Microsoft Sentinel
+    workspace … Microsoft Sentinel data lake billing will replace Azure Monitor billing."* After that: Analytics plan, retention 90, total 180
+    (90 days in the lake). No `msg-resources-…` managed identity or `Microsoft.SentinelPlatformServices` resource appeared, and the portal did not ask
+    for a billing resource group (`rg-sentinel-lake-billing` stays unused).
+12. Pending: probe the lake KQL API until it answers, then load test data ([G5](../../GOTCHAS.md): 90 to 120 minutes).
 
 ## Result
 
-Steps 1 to 8 done. Steps 9 and 10 are pending.
+Steps 1 to 11 done. Step 12 is pending.
 
 The documentation says the data lake no longer needs a separate onboarding since September 2026: onboarding Sentinel and
 connecting the workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management
 ([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)). In this tenant, on 2026-12-09, the connected
-workspace alone did not provision the lake (step 7), and the Defender portal still offers the separate data lake setup.
+workspace alone did not provision the lake (step 7), and the Defender portal does not offer the separate data lake setup. The lake is turned on by the **first retention change in the Defender portal's Tables page** (step 11), with a confirmation prompt about the billing switch.
 Experiment 01 checks first whether the MCP tools work with the built-in lake tier.

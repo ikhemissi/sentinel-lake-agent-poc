@@ -1,9 +1,9 @@
 {
   "composition": "spike",
   "source": {
-    "commit": "365d0e030925cc8c688406ab5afac20de258e0ef",
-    "describe": "v0.3.0-116-g365d0e0",
-    "dirty": true
+    "commit": "a8fb590cd761264d03eab18ec230837438350c0e",
+    "describe": "v0.3.0-118-ga8fb590",
+    "dirty": false
   },
   "generated_at": "2026-12-08T19:22:59+00:00",
   "blocks": [

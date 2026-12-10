@@ -9,7 +9,9 @@
 A SOC analyst asks the agent a question. The agent (`sentinel-investigator`) is a Microsoft Agent Framework agent
 hosted in Microsoft Foundry, and every call it makes uses its own Entra **agent identity**: no user token, no secret.
 A tier router in its code sends each query to the Analytics tier first (Log Analytics query API) and to the data lake
-only when the table is lake-only, the range is older than Analytics retention, or the Analytics answer lacks detail
+only when the table is lake-only or the range is older than its Analytics retention. When the Analytics evidence isn't
+enough, the agent calls `expand_to_lake` for a host, IP, user or domain: code picks every lake-only table that can
+mention it, counts hits in one query, and fetches details only where there are hits
 ([ADR-0003](docs/adr/ADR-0003-tier-routing.md)). The lake is reached through **Microsoft Graph advanced hunting**:
 the standard Sentinel MCP server (Triage collection) rejects app-only tokens, and its Data exploration collection
 isn't available to tenants onboarded after September 2026 ([ADR-0001](docs/adr/ADR-0001-mcp-or-api.md)). Every run,
@@ -17,7 +19,7 @@ model call and tool call is traced in Application Insights. Deployed and tested 
 
 ```mermaid
 flowchart LR
-    analyst(["SOC analyst"]) -->|"Foundry Responses API"| agent["Hosted agent<br/>(Agent Framework, tier router)"]
+    analyst(["SOC analyst"]) -->|"Foundry Responses API"| agent["Hosted agent<br/>(Agent Framework, tier router,<br/>expand_to_lake)"]
     agent -->|"agent identity · Foundry User"| model["Foundry model<br/>(gpt-6-luna)"]
     agent -->|"agent identity · Log Analytics Reader"| analytics["Analytics tier<br/>(Log Analytics query API)"]
     agent -->|"agent identity · ThreatHunting.Read.All"| huntingApi["Graph advanced hunting<br/>(runHuntingQuery)"]
@@ -44,8 +46,8 @@ flowchart LR
 | Question | Answer so far |
 |---|---|
 | Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401), from an app registration and from the agent identity. **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
-| Q1.2 Tier routing | **The agent answers the reference question on XYZ001 from both tiers** (incident and events from Analytics, script from the lake) in 53 s, with its own identity ([02](docs/experiments/02-reference-question.md)) |
-| Q1.3 Cost and latency | First figures: lake query 3.35 s (5 rows, Graph app-only); agent answers in 10 to 37 s end to end. Benchmark pending |
+| Q1.2 Tier routing | Two cases decided in code: the router (same table, beyond Analytics retention) and `expand_to_lake` (lake-only sources about a host, IP, user or domain: one count query, then details). The agent rebuilds XYZ001 across 8 sources ([03](docs/experiments/03-cross-source-investigation.md)). Open: Analytics tables wrongly routed to the lake |
+| Q1.3 Cost and latency | First figures: one lake query 3 to 10 s; count query over 19 lake tables 8.1 s; agent answers in 17 s (reference question) to 216 s (cross-source). Benchmark pending |
 | Q1.4 Limits and quirks | New lake tables appear after ~90 min; Data exploration and the lake KQL API answer `TenantNotFound`; Graph hunting looks back 30 days unless `Timespan` is set; see [GOTCHAS](GOTCHAS.md) |
 
 The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FINDINGS.md)**.

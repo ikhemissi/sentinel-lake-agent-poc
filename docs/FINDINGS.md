@@ -14,9 +14,12 @@ hunting (`ThreatHunting.Read.All`), tested with an app registration ([01](experi
 
 ### Q1 — Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?
 
-**Connectivity answered; routing shown; cost and latency open.** The deployed agent answered the reference question on
+**Connectivity answered; routing shown across sources; cost and latency open.** The deployed agent answered the reference question on
 incident XYZ001 correctly in 53 s, with the incident and process events from the Analytics tier and the script from
-the lake ([02](experiments/02-reference-question.md)). Setup works: a Sentinel workspace connected to the Defender portal, and the lake turned on by a
+the lake ([02](experiments/02-reference-question.md)). With 20 security sources, mostly lake only, it rebuilt the whole
+story (email, process chain, DNS, firewall download, last contact) across 8 sources in 216 s, through `expand_to_lake`,
+which lets code decide where and how much it searches ([03](experiments/03-cross-source-investigation.md)). Open: a
+retention bug routes Analytics tables to the lake. Setup works: a Sentinel workspace connected to the Defender portal, and the lake turned on by a
 retention change in Table management ([00](experiments/00-environment.md) steps 1 to 11). For this onboarding, the MCP
 Data exploration collection and the lake KQL API are not available (404 `TenantNotFound` for 20 hours, steps 12 to 15). The
 Triage collection answers with a delegated token: 185 tables, `SecurityIncident` queryable (step 18). Lake-only rows
@@ -27,4 +30,6 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 
 ## What we would do differently
 
-TODO: limits of the spike, open points, what to try next.
+- Test data can't be backdated more than 2 days (G24): history beyond the Analytics retention is shown only in unit tests.
+- Synthetic data uses reserved names (`.invalid`, `203.0.113.x`); the agent rightly hedges on them. Plausible fictitious names would make the demo stronger.
+- Not measured yet: tokens and cost per investigation (benchmark, O3).

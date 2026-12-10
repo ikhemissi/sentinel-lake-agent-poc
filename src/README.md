@@ -5,6 +5,7 @@ One script per experiment when code helps, named after it (`03_call_with_obo.py`
 | Script | Experiment | Purpose |
 |---|---|---|
 | [00_send_lake_probe.py](00_send_lake_probe.py) | [00](../docs/experiments/00-environment.md) step 19 | Sends 5 rows to the lake-only table `LakeProbe_CL`; needs `azd env get-values > .env` first |
+| [03_triage_app_only.py](03_triage_app_only.py) | [01](../docs/experiments/01-app-only-lake-access.md) | Calls Triage MCP with an app-only token (the test app) and prints each answer |
 | [02_load_scenario.py](02_load_scenario.py) | Step 3 (test data) | Loads incident XYZ001's process events (Analytics) and its script (lake only); the analytics rule raises the incident |
 | [01_smoke_query_tools.py](01_smoke_query_tools.py) | 01 (preparation) | Runs one query through the Analytics tool and the Graph advanced hunting tool as the signed-in user |
 

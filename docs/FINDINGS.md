@@ -14,14 +14,14 @@ hunting (`ThreatHunting.Read.All`), tested with an app registration ([01](experi
 
 ### Q1 — Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?
 
-**Partly answered.** Setup works: a Sentinel workspace connected to the Defender portal, and the lake turned on by a
+**Connectivity answered; routing, cost and latency open.** Setup works: a Sentinel workspace connected to the Defender portal, and the lake turned on by a
 retention change in Table management ([00](experiments/00-environment.md) steps 1 to 11). For this onboarding, the MCP
 Data exploration collection and the lake KQL API are not available (404 `TenantNotFound` for 20 hours, steps 12 to 15). The
 Triage collection answers with a delegated token: 185 tables, `SecurityIncident` queryable (step 18). Lake-only rows
 are readable about 90 minutes after ingestion through Triage (user token) and through Graph advanced hunting **app-only**
 (3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). The deployed hosted
-agent read them with its **own identity**, through its tier router (36.9 s end to end). Open: whether Triage accepts
-an app-only token ([GOTCHAS](../GOTCHAS.md) G19). Cost and latency: not measured yet.
+agent read them with its **own identity**, through its tier router (36.9 s end to end). Triage MCP rejects an
+app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP server serves only user-delegated agents. Cost and latency: not measured yet.
 
 ## What we would do differently
 

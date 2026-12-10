@@ -3,7 +3,7 @@
 | # | Question | Experiments | Status |
 |---|---|---|---|
 | Q1 | Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query? | — | open |
-| Q1.1 | Does the Sentinel MCP server accept app-only tokens from the hosted agent's agent identity (Entra Agent ID), and which roles does the identity need? ([PRD](PRD.md) O1, R1, R6) | [00](experiments/00-environment.md), [01](experiments/01-app-only-lake-access.md) | partly answered: **the deployed agent reads the lake with its own identity** through Graph advanced hunting (`ThreatHunting.Read.All`); Triage MCP reads it with a user token; Triage with an app-only token is still to test (unlikely, no app roles) |
+| Q1.1 | Does the Sentinel MCP server accept app-only tokens from the hosted agent's agent identity (Entra Agent ID), and which roles does the identity need? ([PRD](PRD.md) O1, R1, R6) | [00](experiments/00-environment.md), [01](experiments/01-app-only-lake-access.md) | **answered: no.** Triage MCP rejects app-only tokens (401). The agent reads the lake with its own identity through Graph advanced hunting (`ThreatHunting.Read.All`); Triage MCP works only with a user token |
 | Q1.2 | Can the tier routing (Analytics first, lake only when needed) be decided in code, logged and tested? (O2) | — | open |
 | Q1.3 | What does an investigation cost (LLM, tool calls, lake query) and how long does it take, per step and end to end? (O3) | — | open |
 | Q1.4 | Which limits and quirks matter for a production design (result size, timeouts, KQL differences, latency per tier, throttling)? (O4) | — | open |
@@ -16,7 +16,6 @@ Found in the documentation review; each is checked by an experiment before the s
 
 | # | Unknown | Blocks | Check | If it fails |
 |---|---|---|---|---|
-| U1 | Does the Sentinel MCP **Triage** collection accept a token of the hosted agent's agent identity (Entra Agent ID)? Its resource app exposes only the delegated scope `SentinelPlatform.DelegatedAccess` (G19) ([ADR-0001](adr/ADR-0001-mcp-or-api.md) A5) | O1 over MCP | Experiment 01: the agent identity calls `RunAdvancedHuntingQuery` | Lake through Graph `runHuntingQuery` (app-only, `ThreatHunting.Read.All`), recorded as a blocking gotcha |
 | U3 | Are Foundry hosted agents available in an EU region that has the Sentinel data lake? ([ADR-0004](adr/ADR-0004-agent-framework.md) D4) | Step 2 | Check the portal and the CLI in `francecentral`, then `swedencentral` | Another EU region in the intersection |
 | U4 | Can the tenant used onboard the Sentinel data lake (Defender portal, direct subscription Owner, Global or Security Administrator) and assign Security Reader to the agent identity (Privileged Role Administrator or Global Administrator)? (G2, G14) | Step 2 | Read-only checks: Resource Graph for the Sentinel solution and `Microsoft.SentinelPlatformServices/sentinelplatformservices`, the signed-in user's Entra roles and direct subscription roles | A tenant where we hold those rights |
 | U5 | Can synthetic rows go to the standard tables (SecurityIncident, DeviceProcessEvents, …) in each tier? (G12) | Step 3 | Experiment 02 | `_CL` tables with the standard columns, and an analytics rule for the real incident |
@@ -29,3 +28,4 @@ Found in the documentation review; each is checked by an experiment before the s
 | U4 | Yes, with Global Administrator (PIM) and a direct Owner role on the subscription. The lake is turned on by a retention change in Table management, not by a separate setup | [00](experiments/00-environment.md) steps 1 to 11 |
 | U2 | Yes, for an app registration: Graph `runHuntingQuery` with `ThreatHunting.Read.All` returns the lake-only rows, app-only. The agent identity too: the deployed agent read the lake-only rows (ADR-0002 B13) | [01](experiments/01-app-only-lake-access.md) |
 | U6 | Yes: Triage `RunAdvancedHuntingQuery` returns lake-only rows, about 90 minutes after ingestion | [01](experiments/01-app-only-lake-access.md) |
+| U1 | No: Triage MCP answers 401 to an app-only token for its audience | [01](experiments/01-app-only-lake-access.md) |

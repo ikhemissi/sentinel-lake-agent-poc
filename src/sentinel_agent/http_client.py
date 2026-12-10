@@ -20,7 +20,7 @@ class JsonResponse:
     latency_ms: float
 
 
-def post_json(url: str, payload: dict, token: str) -> JsonResponse:
+def post_json(url: str, payload: dict | list, token: str) -> JsonResponse:
     request = urllib.request.Request(url, data=json.dumps(payload).encode(), method="POST")
     return _send(request, token)
 
@@ -36,4 +36,6 @@ def _send(request: urllib.request.Request, token: str) -> JsonResponse:
     with urllib.request.urlopen(request, timeout=REQUEST_TIMEOUT_SECONDS) as response:
         raw_body = response.read()
     latency_ms = (time.perf_counter() - started) * 1000
-    return JsonResponse(body=json.loads(raw_body), bytes_returned=len(raw_body), latency_ms=latency_ms)
+    # Some APIs answer 204 with no body (e.g. the Logs Ingestion API).
+    body = json.loads(raw_body) if raw_body else {}
+    return JsonResponse(body=body, bytes_returned=len(raw_body), latency_ms=latency_ms)

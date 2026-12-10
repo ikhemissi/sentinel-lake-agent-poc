@@ -54,12 +54,23 @@ Sentinel and are not mixed with the security data the agent reads.
 15. 2026-12-10 08:41, about 20 hours after step 11: the lake KQL API and the MCP server `initialize` call **still answer 404 `TenantNotFound`**.
     `SecurityIncident` still shows Analytics plan, retention 90, total 180. There is still no `Microsoft.SentinelPlatformServices` resource and no
     `msg-resources-…` managed identity in the subscription.
+16. **Why (documented):** the "what's new" page says customers onboarding after 23 September 2026 follow the integrated guidance, which includes
+    *"Use Sentinel MCP triage collection to query data … Use the list advanced hunting tables tool to return a list of all available tables in the
+    built-in data lake. Use the run hunting query tool to query the built-in lake tier."* Customers onboarded to the data lake before that date
+    keep the earlier documentation ([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)). A public question reports the same
+    `TenantNotFound` from the Data Exploration endpoint for a workspace created in November 2026, with no answer yet
+    ([Microsoft Q&A](https://learn.microsoft.com/answers/questions/6081868/microsoft-sentinel-data-exploration-mcp-returns-te)).
+17. Triage collection (`https://sentinel.microsoft.com/mcp/triage`), Azure CLI user token: **HTTP 401 "Failed to authenticate the request token"**,
+    not `TenantNotFound`. Its protected-resource metadata (`/.well-known/oauth-protected-resource/mcp/triage`) lists the scope
+    `4500ebfb-89b6-4b14-a480-7f749797bfcd/.default`. The CLI token has that audience but `scp: default`. The resource app (*Sentinel Platform
+    Services*) exposes one delegated scope, `SentinelPlatform.DelegatedAccess`, and **no app roles**. Asking the CLI for that scope fails with
+    **AADSTS65002** (first-party client not pre-authorized for this API). So the Triage tools can't be tested with Azure CLI tokens.
 
 ## Result
 
-Steps 1 to 15 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+Steps 1 to 17 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
 flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is not a provisioning delay (still
-404 about 20 hours later, step 15). Either the integrated lake tier is not served by these endpoints, or this tenant's lake did not finish provisioning. Next: a support request.
+404 about 20 hours later, step 15). The documentation explains it (step 16): with the integrated onboarding, the lake is queried through the MCP **Triage** collection, not the Data Exploration collection or the lake KQL API. Next: test the Triage tools with a client that is allowed to request `SentinelPlatform.DelegatedAccess` (VS Code).
 
 The documentation says the data lake no longer needs a separate onboarding since September 2026: onboarding Sentinel and
 connecting the workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management

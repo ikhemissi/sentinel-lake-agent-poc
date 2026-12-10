@@ -8,26 +8,32 @@
 
 A SOC analyst asks the agent a question. The agent is a Microsoft Agent Framework agent hosted in Microsoft Foundry,
 and every call it makes uses its own Entra identity (app-only, no user token, no secret). A tier router in its code
-sends each query to the Analytics tier first (Log Analytics query API) and to the data lake only when needed, through
-the Sentinel MCP server (or, if that refuses app-only tokens, the lake KQL REST API). Every run, model call and tool
-call is traced in Application Insights. Planned, step 1 ([decisions](docs/adr/README.md)):
+sends each query to the Analytics tier first (Log Analytics query API) and to the data lake only when needed. For tenants
+onboarded after September 2026, the standard MCP path to the lake is the Sentinel MCP **Triage** collection, which seems to take
+user tokens only; the app-only agent uses Microsoft Graph advanced hunting, and Triage is measured beside it
+([ADR-0001](docs/adr/ADR-0001-mcp-or-api.md)). Every run, model call and tool
+call is traced in Application Insights. Planned, revised 2026-12-10 ([decisions](docs/adr/README.md)):
 
 ```mermaid
 flowchart LR
     analyst(["SOC analyst"]) -->|"Foundry Responses API"| agent["Hosted agent<br/>(Agent Framework, tier router)"]
     agent -->|"agent identity"| model["Foundry model"]
     agent -->|"agent identity · Log Analytics Reader"| analytics["Analytics tier<br/>(Log Analytics query API)"]
-    agent -->|"agent identity · Security Reader"| mcp["Sentinel MCP server<br/>(Data exploration: query_lake)"]
-    agent -.->|"fallback, agent identity"| lakeapi["Lake KQL REST API"]
-    mcp --> lake["Sentinel data lake"]
-    lakeapi -.-> lake
+    agent -->|"agent identity · ThreatHunting.Read.All"| graph["Graph advanced hunting<br/>(runHuntingQuery)"]
+    agent -.->|"comparison, delegated token"| mcp["Sentinel MCP server<br/>(Triage: RunAdvancedHuntingQuery)"]
+    graph --> lake["Sentinel data lake tier"]
+    mcp -.-> lake
     agent -->|"OpenTelemetry"| appi["Application Insights"]
 ```
 
 ## Key findings
 
-TODO: once the first experiments are done, one line per question (a table), and a diagram of the most important
-behaviour when it helps (a `sequenceDiagram`).
+| Question | Answer so far |
+|---|---|
+| Q1.1 Sentinel MCP with app-only identity | For integrated-onboarding tenants, only the **Triage** collection serves the lake; it works with a user's token, and its resource app has no app roles (app-only unlikely, test pending) |
+| Q1.2 Tier routing | Not tested yet |
+| Q1.3 Cost and latency | Not measured yet |
+| Q1.4 Limits and quirks | Data exploration and the lake KQL API answer `TenantNotFound` for integrated-onboarding tenants; see [GOTCHAS](GOTCHAS.md) G17 to G19 |
 
 The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 

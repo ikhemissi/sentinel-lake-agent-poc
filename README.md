@@ -6,34 +6,46 @@
 
 ## The setup
 
-A SOC analyst asks the agent a question. The agent is a Microsoft Agent Framework agent hosted in Microsoft Foundry,
-and every call it makes uses its own Entra identity (app-only, no user token, no secret). A tier router in its code
-sends each query to the Analytics tier first (Log Analytics query API) and to the data lake only when needed. For tenants
-onboarded after September 2026, the standard MCP path to the lake is the Sentinel MCP **Triage** collection, which seems to take
-user tokens only; the app-only agent uses Microsoft Graph advanced hunting, and Triage is measured beside it
-([ADR-0001](docs/adr/ADR-0001-mcp-or-api.md)). Every run, model call and tool
-call is traced in Application Insights. Planned, revised 2026-12-10 ([decisions](docs/adr/README.md)):
+A SOC analyst asks the agent a question. The agent (`sentinel-investigator`) is a Microsoft Agent Framework agent
+hosted in Microsoft Foundry, and every call it makes uses its own Entra **agent identity**: no user token, no secret.
+A tier router in its code sends each query to the Analytics tier first (Log Analytics query API) and to the data lake
+only when the table is lake-only, the range is older than Analytics retention, or the Analytics answer lacks detail
+([ADR-0003](docs/adr/ADR-0003-tier-routing.md)). The lake is reached through **Microsoft Graph advanced hunting**:
+the standard Sentinel MCP server (Triage collection) rejects app-only tokens, and its Data exploration collection
+isn't available to tenants onboarded after September 2026 ([ADR-0001](docs/adr/ADR-0001-mcp-or-api.md)). Every run,
+model call and tool call is traced in Application Insights. Deployed and tested on 2026-12-10:
 
 ```mermaid
 flowchart LR
     analyst(["SOC analyst"]) -->|"Foundry Responses API"| agent["Hosted agent<br/>(Agent Framework, tier router)"]
-    agent -->|"agent identity"| model["Foundry model"]
+    agent -->|"agent identity · Foundry User"| model["Foundry model<br/>(gpt-6-luna)"]
     agent -->|"agent identity · Log Analytics Reader"| analytics["Analytics tier<br/>(Log Analytics query API)"]
     agent -->|"agent identity · ThreatHunting.Read.All"| huntingApi["Graph advanced hunting<br/>(runHuntingQuery)"]
-    agent -.->|"comparison, delegated token"| mcp["Sentinel MCP server<br/>(Triage: RunAdvancedHuntingQuery)"]
     huntingApi --> lake["Sentinel data lake tier"]
+    user(["Analyst in VS Code"]) -.->|"delegated token only"| mcp["Sentinel MCP server<br/>(Triage: RunAdvancedHuntingQuery)"]
     mcp -.-> lake
     agent -->|"OpenTelemetry"| appi["Application Insights"]
 ```
+
+**What's deployed** (`rg-<env>`, `francecentral`):
+
+| Part | File |
+|---|---|
+| SIEM workspace with Sentinel, connected to the Defender portal as primary | [sentinel.tf](infra/sentinel.tf) |
+| Foundry account, project and model | [foundry.tf](infra/foundry.tf) |
+| The hosted agent and its identity's roles (postdeploy hook) | [investigator.py](src/investigator.py), [grant-sentinel-investigator.sh](infra/scripts/grant-sentinel-investigator.sh) |
+| Test data: lake probe table, XYZ001 scenario (Analytics process events, lake-only script, analytics rule raising the incident) | [lake-probe.tf](infra/lake-probe.tf), [scenario-data.tf](infra/scenario-data.tf) |
+| A test app standing in for the agent identity (7-day secret in Key Vault; remove after the spike) | [hunting-test-app.tf](infra/hunting-test-app.tf) |
+| Telemetry, Key Vault | [monitoring.tf](infra/monitoring.tf), [key-vault.tf](infra/key-vault.tf) |
 
 ## Key findings
 
 | Question | Answer so far |
 |---|---|
-| Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401). **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
-| Q1.2 Tier routing | Not tested yet |
-| Q1.3 Cost and latency | Not measured yet |
-| Q1.4 Limits and quirks | Data exploration and the lake KQL API answer `TenantNotFound` for integrated-onboarding tenants; see [GOTCHAS](GOTCHAS.md) G17 to G19 |
+| Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401), from an app registration and from the agent identity. **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
+| Q1.2 Tier routing | Router in code, 25 unit tests; deployed agent routes a lake-only table to the lake (`table_lake_only`) and process events to Analytics. Reference question on XYZ001 pending |
+| Q1.3 Cost and latency | First figures: lake query 3.35 s (5 rows, Graph app-only); agent answers in 10 to 37 s end to end. Benchmark pending |
+| Q1.4 Limits and quirks | New lake tables appear after ~90 min; Data exploration and the lake KQL API answer `TenantNotFound`; Graph hunting looks back 30 days unless `Timespan` is set; see [GOTCHAS](GOTCHAS.md) |
 
 The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
 
@@ -72,8 +84,12 @@ Steps:
 3. Check the Sentinel MCP **Triage** collection in VS Code: **MCP: Add Server → HTTP →**
    `https://sentinel.microsoft.com/mcp/triage`, sign in, ask *"List the advanced hunting tables"*. The Data exploration
    collection and the lake KQL API answer `TenantNotFound` for these tenants ([G18](GOTCHAS.md)).
-4. Lake-only test data: `azd env get-values > .env && uv run python src/00_send_lake_probe.py` sends rows to
-   `LakeProbe_CL` ([lake-probe.tf](infra/lake-probe.tf), Auxiliary plan = lake tier); query it through Triage two hours later.
+4. Test data: `azd env get-values > .env`, then `PYTHONPATH=src uv run python src/00_send_lake_probe.py` (lake probe)
+   and `PYTHONPATH=src uv run python src/02_load_scenario.py` (incident XYZ001). New lake tables take about 90 minutes
+   to become queryable ([G5](GOTCHAS.md)).
+5. Deploy the agent: `azd deploy sentinel-investigator`. Its postdeploy hook grants the agent identity its roles,
+   including the Graph permission `ThreatHunting.Read.All` (needs Global Administrator or Privileged Role
+   Administrator). Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
 
 ## Environment
 
@@ -85,7 +101,8 @@ azd env new sentinel-lake-poc --location francecentral
 azd env set RESOURCE_TAGS "key=value,key=value"   # tags your tenant's policies require, if any
 azd hooks run preprovision                        # remote state backend: once before the first preview
 azd provision --preview                           # read the plan
-azd up                                            # provision, then deploy the services
+azd extension install azure.ai.agents azure.ai.projects
+azd up                                            # provision, then deploy the agent
 ```
 
 Later changes: `azd provision --preview`, read the plan, then `azd provision`.

@@ -65,10 +65,15 @@ Sentinel and are not mixed with the security data the agent reads.
     `4500ebfb-89b6-4b14-a480-7f749797bfcd/.default`. The CLI token has that audience but `scp: default`. The resource app (*Sentinel Platform
     Services*) exposes one delegated scope, `SentinelPlatform.DelegatedAccess`, and **no app roles**. Asking the CLI for that scope fails with
     **AADSTS65002** (first-party client not pre-authorized for this API). So the Triage tools can't be tested with Azure CLI tokens.
+18. Triage collection through VS Code (the deployer's own sign-in), 2026-12-10 ~08:00 UTC: the server lists 27 tools. `FetchAdvancedHuntingTablesOverview`
+    returns **185 tables**, including `SecurityIncident`, `SecurityAlert`, `SentinelHealth`, `SecurityEvent` (no `SigninLogs`: no connector yet).
+    `RunAdvancedHuntingQuery` with `SecurityIncident | take 1` returns the 31-column schema and 0 rows (no incidents yet). The answer's
+    `@odata.context` is `https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.security.huntingQueryResults`: the tool answers in the
+    Microsoft Graph advanced hunting (`runHuntingQuery`) format. Whether it calls that API is not documented `[Inference]`.
 
 ## Result
 
-Steps 1 to 17 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+Steps 1 to 18 done. **Sentinel is ready:** the lake tier is on and the MCP Triage tools answer for the deployer. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
 flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is not a provisioning delay (still
 404 about 20 hours later, step 15). The documentation explains it (step 16): with the integrated onboarding, the lake is queried through the MCP **Triage** collection, not the Data Exploration collection or the lake KQL API. Next: test the Triage tools with a client that is allowed to request `SentinelPlatform.DelegatedAccess` (VS Code).
 

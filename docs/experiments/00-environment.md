@@ -76,10 +76,11 @@ Sentinel and are not mixed with the security data the agent reads.
     30 characters. 5 rows sent at 08:25 UTC through the Logs Ingestion API with the deployer's identity (HTTP 204).
     Right after sending, `RunAdvancedHuntingQuery` answered *"Failed to resolve table or column expression named 'LakeProbe_CL'"*: a new table
     takes 90 to 120 minutes to appear ([G5](../../GOTCHAS.md)). Check again from about 10:15 UTC.
+20. 09:55 UTC: the 5 rows are readable through Triage MCP and Graph advanced hunting, not through the Log Analytics query API. Details: [experiment 01](01-app-only-lake-access.md).
 
 ## Result
 
-Steps 1 to 19 done. **Sentinel is ready:** the lake tier is on and the MCP Triage tools answer for the deployer. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+Steps 1 to 20 done. **Sentinel is ready:** the lake tier is on and the MCP Triage tools answer for the deployer. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
 flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is not a provisioning delay (still
 404 about 20 hours later, step 15). The documentation explains it (step 16): with the integrated onboarding, the lake is queried through the MCP **Triage** collection, not the Data Exploration collection or the lake KQL API. Next: test the Triage tools with a client that is allowed to request `SentinelPlatform.DelegatedAccess` (VS Code).
 

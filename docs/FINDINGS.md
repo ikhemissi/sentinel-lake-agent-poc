@@ -7,7 +7,8 @@
 In progress. For a tenant onboarded to Sentinel after 23 September 2026 (integrated SIEM and data lake), the standard
 Sentinel MCP path to the lake is the **Triage** collection (`RunAdvancedHuntingQuery`). The Data exploration collection
 (`query_lake`) and the lake KQL REST API answer `TenantNotFound`. The Triage tools work with a user's delegated token.
-Their resource app has no app roles, so an app-only agent probably needs Microsoft Graph advanced hunting instead.
+Their resource app has no app roles; an app-only identity reads the same lake data through Microsoft Graph advanced
+hunting (`ThreatHunting.Read.All`), tested with an app registration ([01](experiments/01-app-only-lake-access.md)).
 
 ## Answers
 
@@ -16,10 +17,11 @@ Their resource app has no app roles, so an app-only agent probably needs Microso
 **Partly answered.** Setup works: a Sentinel workspace connected to the Defender portal, and the lake turned on by a
 retention change in Table management ([00](experiments/00-environment.md) steps 1 to 11). For this onboarding, the MCP
 Data exploration collection and the lake KQL API are not available (404 `TenantNotFound` for 20 hours, steps 12 to 15). The
-Triage collection answers with a delegated token: 185 tables, `SecurityIncident` queryable (step 18). Open: whether
-Triage reads lake-only data (to be tested; the `LakeProbe_CL` test is running, step 19), whether the
-agent identity can call it app-only (unlikely, [GOTCHAS](../GOTCHAS.md) G19), and the Graph advanced hunting alternative
-([ADR-0001](adr/ADR-0001-mcp-or-api.md)). Cost and latency: not measured yet.
+Triage collection answers with a delegated token: 185 tables, `SecurityIncident` queryable (step 18). Lake-only rows
+are readable about 90 minutes after ingestion through Triage (user token) and through Graph advanced hunting **app-only**
+(3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). Open:
+whether the Foundry agent identity can hold the Graph permission, and whether Triage accepts an app-only token
+([GOTCHAS](../GOTCHAS.md) G19). Cost and latency: not measured yet.
 
 ## What we would do differently
 

@@ -30,7 +30,7 @@ flowchart LR
 
 | Question | Answer so far |
 |---|---|
-| Q1.1 Sentinel MCP with app-only identity | For integrated-onboarding tenants, only the **Triage** collection serves the lake; it works with a user's token, and its resource app has no app roles (app-only unlikely, test pending) |
+| Q1.1 Sentinel MCP with app-only identity | The lake is readable **app-only through Graph advanced hunting** (tested with an app registration) and through the MCP **Triage** collection with a user token; the agent identity itself is still to test ([01](docs/experiments/01-app-only-lake-access.md)) |
 | Q1.2 Tier routing | Not tested yet |
 | Q1.3 Cost and latency | Not measured yet |
 | Q1.4 Limits and quirks | Data exploration and the lake KQL API answer `TenantNotFound` for integrated-onboarding tenants; see [GOTCHAS](GOTCHAS.md) G17 to G19 |

@@ -19,9 +19,9 @@ flowchart LR
     analyst(["SOC analyst"]) -->|"Foundry Responses API"| agent["Hosted agent<br/>(Agent Framework, tier router)"]
     agent -->|"agent identity"| model["Foundry model"]
     agent -->|"agent identity · Log Analytics Reader"| analytics["Analytics tier<br/>(Log Analytics query API)"]
-    agent -->|"agent identity · ThreatHunting.Read.All"| graph["Graph advanced hunting<br/>(runHuntingQuery)"]
+    agent -->|"agent identity · ThreatHunting.Read.All"| huntingApi["Graph advanced hunting<br/>(runHuntingQuery)"]
     agent -.->|"comparison, delegated token"| mcp["Sentinel MCP server<br/>(Triage: RunAdvancedHuntingQuery)"]
-    graph --> lake["Sentinel data lake tier"]
+    huntingApi --> lake["Sentinel data lake tier"]
     mcp -.-> lake
     agent -->|"OpenTelemetry"| appi["Application Insights"]
 ```

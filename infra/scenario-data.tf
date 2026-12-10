@@ -103,3 +103,38 @@ output "SCENARIO_PROCESS_STREAM_NAME" { value = module.scenario_process_events.s
 output "SCENARIO_SCRIPT_INGESTION_ENDPOINT" { value = module.scenario_script_archive.ingestion_endpoint }
 output "SCENARIO_SCRIPT_DCR_IMMUTABLE_ID" { value = module.scenario_script_archive.rule_immutable_id }
 output "SCENARIO_SCRIPT_STREAM_NAME" { value = module.scenario_script_archive.stream_name }
+
+# Stage 1 of the lake data: firewall and network sessions, lake only, with CommonSecurityLog column names. The agent
+# turns to it when the Analytics tables don't explain the incident (for example, where the script connected to).
+module "scenario_network_sessions" {
+  source               = "./modules/custom-log-table"
+  table_name           = "ScenarioNetworkSessions_CL"
+  plan                 = "Auxiliary"
+  rule_name            = "dcr-scnnet-${local.token}"
+  workspace_id         = azurerm_log_analytics_workspace.sentinel.id
+  resource_group_id    = azurerm_resource_group.main.id
+  location             = var.location
+  tags                 = local.tags
+  publisher_object_ids = local.scenario_publishers
+  columns = [
+    { name = "TimeGenerated", type = "datetime" },
+    { name = "ScenarioId", type = "string" },
+    { name = "DeviceVendor", type = "string" },
+    { name = "DeviceProduct", type = "string" },
+    { name = "Activity", type = "string" },
+    { name = "DeviceAction", type = "string" },
+    { name = "SourceIP", type = "string" },
+    { name = "SourceHostName", type = "string" },
+    { name = "DestinationIP", type = "string" },
+    { name = "DestinationHostName", type = "string" },
+    { name = "DestinationPort", type = "int" },
+    { name = "Protocol", type = "string" },
+    { name = "RequestURL", type = "string" },
+    { name = "SentBytes", type = "long" },
+    { name = "ReceivedBytes", type = "long" },
+  ]
+}
+
+output "SCENARIO_NETWORK_INGESTION_ENDPOINT" { value = module.scenario_network_sessions.ingestion_endpoint }
+output "SCENARIO_NETWORK_DCR_IMMUTABLE_ID" { value = module.scenario_network_sessions.rule_immutable_id }
+output "SCENARIO_NETWORK_STREAM_NAME" { value = module.scenario_network_sessions.stream_name }

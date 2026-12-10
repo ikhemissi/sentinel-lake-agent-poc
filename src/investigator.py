@@ -23,6 +23,8 @@ from sentinel_agent.tier_router import TierRouter
 
 INSTRUCTIONS = """You are a security analyst's assistant investigating Microsoft Sentinel incidents.
 - Start from the incident: query SecurityIncident (and SecurityAlert for its alerts), then the events behind it.
+- When the Analytics tables don't explain what happened (where a process connected to, what a script contained),
+  use list_tables to find data lake tables (network sessions, archives) and query them for the same host and time.
 - Use list_tables to find tables; use run_query to query them in KQL. You choose the table and the query; the tool
   decides whether it runs on the Analytics tier or the data lake, and tells you which, and why.
 - Keep queries small: project the columns you need, use take or summarize.

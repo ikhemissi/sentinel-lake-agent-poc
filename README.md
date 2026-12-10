@@ -34,7 +34,7 @@ flowchart LR
 | SIEM workspace with Sentinel, connected to the Defender portal as primary | [sentinel.tf](infra/sentinel.tf) |
 | Foundry account, project and model | [foundry.tf](infra/foundry.tf) |
 | The hosted agent and its identity's roles (postdeploy hook) | [investigator.py](src/investigator.py), [grant-sentinel-investigator.sh](infra/scripts/grant-sentinel-investigator.sh) |
-| Test data: lake probe table, XYZ001 scenario (Analytics process events, lake-only script, analytics rule raising the incident) | [lake-probe.tf](infra/lake-probe.tf), [scenario-data.tf](infra/scenario-data.tf) |
+| Test data: lake probe table, XYZ001 scenario (Analytics process events; lake-only script and firewall/network sessions; analytics rule raising the incident) | [lake-probe.tf](infra/lake-probe.tf), [scenario-data.tf](infra/scenario-data.tf) |
 | A test app standing in for the agent identity (7-day secret in Key Vault; remove after the spike) | [hunting-test-app.tf](infra/hunting-test-app.tf) |
 | Telemetry, Key Vault | [monitoring.tf](infra/monitoring.tf), [key-vault.tf](infra/key-vault.tf) |
 
@@ -85,7 +85,8 @@ Steps:
    `https://sentinel.microsoft.com/mcp/triage`, sign in, ask *"List the advanced hunting tables"*. The Data exploration
    collection and the lake KQL API answer `TenantNotFound` for these tenants ([G18](GOTCHAS.md)).
 4. Test data: `azd env get-values > .env`, then `PYTHONPATH=src uv run python src/00_send_lake_probe.py` (lake probe)
-   and `PYTHONPATH=src uv run python src/02_load_scenario.py` (incident XYZ001). New lake tables take about 90 minutes
+   and `PYTHONPATH=src uv run python src/02_load_scenario.py` (incident XYZ001), then
+   `src/04_load_network_sessions.py` (its network sessions, lake only). New lake tables take about 90 minutes
    to become queryable ([G5](GOTCHAS.md)).
 5. Deploy the agent: `azd deploy sentinel-investigator`. Its postdeploy hook grants the agent identity its roles,
    including the Graph permission `ThreatHunting.Read.All` (needs Global Administrator or Privileged Role

@@ -1,6 +1,6 @@
 # PRD — Sentinel Data Lake agent POC
 
-**Status:** draft · **Date:** 2026-12-08 · **Decisions:** [docs/adr/](adr/README.md) · **Limits and quirks:** [GOTCHAS.md](../GOTCHAS.md)
+**Status:** draft · **Date:** 2026-12-08, revised 2026-12-10 · **Decisions:** [docs/adr/](adr/README.md) · **Limits and quirks:** [GOTCHAS.md](../GOTCHAS.md)
 
 ## Goal
 
@@ -31,6 +31,12 @@ Reference query, handled end to end by the demo:
 | O3 | **Cost and performance** | For each user query: LLM calls and tool calls (split by tier), input and output tokens and estimated LLM cost, latency per step and end to end, data scanned or returned per lake query (where exposed) and estimated lake query cost. A report (Markdown and CSV) covers 5 to 10 representative queries, each run several times, with min, median and max. |
 | O4 | **Gotchas** | [GOTCHAS.md](../GOTCHAS.md) records limits and quirks as they are found: result size and rows, timeouts, pagination, KQL differences between tiers, table availability and latency per tier, authentication and RBAC, MCP tool schemas, throttling and errors. |
 
+> **Revision 2026-12-10 (O1).** For tenants onboarded to Sentinel after 23 September 2026, the Data exploration
+> collection (`query_lake`) answers `TenantNotFound`; the standard MCP path to the lake is the **Triage** collection
+> (`RunAdvancedHuntingQuery`), and its resource app exposes no app roles. O1 is therefore checked against Triage, with
+> Microsoft Graph advanced hunting as the API-based tool behind the same interface
+> ([ADR-0001](adr/ADR-0001-mcp-or-api.md), [experiment 00](experiments/00-environment.md)).
+
 ## Requirements
 
 | # | Requirement |
@@ -58,7 +64,7 @@ generated data later, through the same loader.
 | `docs/PRD.md` | This document |
 | `docs/adr/` | MCP or API, authentication model, routing logic, agent framework |
 | `infra/` | Terraform and the `azd` configuration |
-| `src/` | The agent, the MCP tool, the API fallback tool, the tier router, telemetry |
+| `src/` | The agent, the Analytics tool, the lake tools (Graph advanced hunting; Triage MCP for comparison), the tier router, telemetry |
 | `tools/datagen/` | The synthetic log generator and loader |
 | `eval/` | The query set, the benchmark runner, the cost and latency report |
 | `GOTCHAS.md` | Limits and quirks |
@@ -71,7 +77,7 @@ Each step ends with the tests passing and [GOTCHAS.md](../GOTCHAS.md) updated; t
 | Step | Work | Answers |
 |---|---|---|
 | 1 | Read the documentation; this PRD and the ADRs; list the blocking unknowns | O1 (feasibility), R1 |
-| 2 | Infrastructure: Foundry project and model, Sentinel workspace onboarded to the data lake, the agent's identity and its roles | R5, R6 |
+| 2 | Infrastructure: Foundry project and model, Sentinel workspace with the lake tier turned on, the agent's identity and its roles | R5, R6 |
 | 3 | Synthetic data generator and loader, per tier | Test data |
 | 4 | Tools (MCP and API fallback, same interface), then the tier router | O1, O2 |
 | 5 | The agent and its telemetry | R3, R4 |

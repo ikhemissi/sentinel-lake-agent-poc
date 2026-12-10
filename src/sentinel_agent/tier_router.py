@@ -47,7 +47,9 @@ class TierRouter:
         return request.start < analytics_window_start
 
     def _is_too_recent_for_lake(self, request: QueryRequest) -> bool:
-        return request.end > self._now() - self._mirroring_delay
+        # Only a range entirely newer than the mirroring delay has nothing in the lake; a range ending now still has
+        # its older part there.
+        return request.start > self._now() - self._mirroring_delay
 
     def _has_detail(self, table_name: str, result: QueryResult) -> bool:
         required_columns = self._detail_columns.get(table_name, [])

@@ -8,6 +8,14 @@ One script per experiment when code helps, named after it (`03_call_with_obo.py`
 | [02_load_scenario.py](02_load_scenario.py) | Step 3 (test data) | Loads incident XYZ001's process events (Analytics) and its script (lake only); the analytics rule raises the incident |
 | [01_smoke_query_tools.py](01_smoke_query_tools.py) | 01 (preparation) | Runs one query through the Analytics tool and the Graph advanced hunting tool as the signed-in user |
 
+## The hosted agent
+
+[investigator.py](investigator.py) is the Foundry hosted agent (Agent Framework, Responses protocol): the thin adapter
+of [ADR-0004](../docs/adr/ADR-0004-agent-framework.md) between the framework and `sentinel_agent`. `azd deploy
+sentinel-investigator` uploads this folder (`requirements.txt`, remote build); the postdeploy hook
+[grant-sentinel-investigator.sh](../infra/scripts/grant-sentinel-investigator.sh) gives the agent identity its roles.
+Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
+
 ## The agent's tools (`sentinel_agent/`)
 
 | Module | Role |
@@ -17,6 +25,7 @@ One script per experiment when code helps, named after it (`03_call_with_obo.py`
 | [table_catalog.py](sentinel_agent/table_catalog.py) | Each table's plan and retentions from the workspace (`Auxiliary` = lake-only) |
 | [query_tools.py](sentinel_agent/query_tools.py) | `AnalyticsTool` (Log Analytics query API) and `LakeHuntingTool` (Graph `runHuntingQuery`, always with a `Timespan`) |
 | [datagen/logs_ingestion.py](datagen/logs_ingestion.py) | Sends rows through the Logs Ingestion API (used by `00_` and `02_`) |
+| [investigation.py](sentinel_agent/investigation.py) | The agent's tools, framework-free: `run_query` (route, run, escalate, trace) and `list_tables` |
 | [http_client.py](sentinel_agent/http_client.py) | JSON over HTTPS with the standard library; times each call and counts bytes |
 
 Tests (no Azure call): `PYTHONPATH=src uv run python -m unittest discover -s tests`

@@ -1,5 +1,10 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/Azure/azure-dev/main/schemas/v1.0/azure.yaml.json
 name: sentinel-lake-agent-poc
+requiredVersions:
+  azd: ">= 1.37.0"
+  extensions:
+    azure.ai.agents: ">= 1.0.0"
+    azure.ai.projects: ">= 1.0.0"
 
 # One Terraform root (infra/): each file is one part of the architecture, built from the modules in infra/modules;
 # connections.tf wires the optional parts together. Put the project's own resources in a new file of infra/.
@@ -39,3 +44,42 @@ hooks:
       run: bash ./infra/hooks/run.sh postdown
       interactive: false
       continueOnError: false
+
+services:
+  # The Foundry project (infra/foundry.tf), for the agent service below.
+  foundry-project:
+    host: azure.ai.project
+    endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
+  # The Sentinel investigation agent: a hosted agent (src/investigator.py), deployed as code with its own identity.
+  sentinel-investigator:
+    host: azure.ai.agent
+    project: ./src
+    language: python
+    kind: hosted
+    name: sentinel-investigator
+    description: Investigates Microsoft Sentinel incidents; Analytics tier first, data lake when needed, with its own identity.
+    uses:
+      - foundry-project
+    codeConfiguration:
+      runtime: python_3_13
+      entryPoint: investigator.py
+      dependencyResolution: remote_build
+    protocols:
+      - protocol: responses
+        version: 2.0.0
+    env:
+      FOUNDRY_PROJECT_ENDPOINT: ${FOUNDRY_PROJECT_ENDPOINT}
+      FOUNDRY_MODEL: ${FOUNDRY_MODEL_DEPLOYMENT_NAME}
+      SENTINEL_WORKSPACE_ID: ${SENTINEL_WORKSPACE_ID}
+      SENTINEL_WORKSPACE_CUSTOMER_ID: ${SENTINEL_WORKSPACE_CUSTOMER_ID}
+      APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING}
+      OTEL_SERVICE_NAME: sentinel-investigator
+    container:
+      resources:
+        cpu: "0.5"
+        memory: 1Gi
+    hooks:
+      postdeploy:
+        posix:
+          shell: sh
+          run: bash ../infra/scripts/grant-sentinel-investigator.sh

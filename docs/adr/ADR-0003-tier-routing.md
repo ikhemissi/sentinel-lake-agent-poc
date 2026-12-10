@@ -24,7 +24,7 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 |---|---|---|---|
 | 1 | The table is lake-only (plan `Auxiliary`) | Lake | `table_lake_only` |
 | 2 | The time range starts before the table's Analytics retention | Lake | `outside_analytics_retention` |
-| 3 | The time range ends less than the mirroring delay ago (C2) | Analytics | `too_recent_for_lake` |
+| 3 | The whole time range is newer than the mirroring delay (it starts less than the delay ago, C2) | Analytics | `too_recent_for_lake` |
 | 4 | Default | Analytics | `analytics_first` |
 | 5 | After an Analytics result: zero rows, or a required detail column empty (for example the script body), and rule 3 does not apply | Lake (escalation) | `insufficient_detail` |
 
@@ -34,6 +34,9 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 - The router is unit-tested on every rule and on their order, with no Azure call.
 - Lake queries go through a small limiter that respects C3 (no retry storm when the lake rejects a request); the real
   limits of advanced hunting over the lake are measured in the benchmark.
+
+Revision 2026-12-10: rule 3 first tested the *end* of the range. The agent's queries always end now, so every query
+was "too recent" and rule 5 could never escalate; found by the unit tests of the investigation tools.
 
 ## Why hard to reverse
 

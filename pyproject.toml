@@ -4,7 +4,11 @@ version = "0.1.0"
 description = "Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?"
 requires-python = ">=3.13"
 dependencies = [
+    "agent-framework-core==1.27.0",
+    "agent-framework-foundry==2.0.0",
+    "agent-framework-foundry-hosting==1.0.0b261015",
     "azure-identity>=1.27.0",
+    "azure-monitor-opentelemetry==1.8.11",
     "openai>=3.42.0",
     "python-dotenv>=1.2.1",
 ]

@@ -45,8 +45,8 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(decision.tier, Tier.LAKE)
         self.assertEqual(decision.reason, RouteReason.OUTSIDE_ANALYTICS_RETENTION)
 
-    def test_range_ending_within_the_mirroring_delay_stays_in_analytics(self):
-        decision = make_router().route(request_for("SecurityIncident", days_ago_start=1, days_ago_end=0))
+    def test_range_entirely_within_the_mirroring_delay_stays_in_analytics(self):
+        decision = make_router().route(request_for("SecurityIncident", days_ago_start=1 / 24, days_ago_end=0))
 
         self.assertEqual(decision.tier, Tier.ANALYTICS)
         self.assertEqual(decision.reason, RouteReason.TOO_RECENT_FOR_LAKE)
@@ -58,7 +58,7 @@ class RouteTests(unittest.TestCase):
         self.assertEqual(decision.reason, RouteReason.ANALYTICS_FIRST)
 
     def test_lake_only_rule_wins_over_the_recent_data_rule(self):
-        decision = make_router().route(request_for("ScriptArchive_CL", days_ago_start=1, days_ago_end=0))
+        decision = make_router().route(request_for("ScriptArchive_CL", days_ago_start=1 / 24, days_ago_end=0))
 
         self.assertEqual(decision.reason, RouteReason.TABLE_LAKE_ONLY)
 
@@ -66,6 +66,11 @@ class RouteTests(unittest.TestCase):
         decision = make_router().route(request_for("DeviceProcessEvents", days_ago_start=60, days_ago_end=0))
 
         self.assertEqual(decision.reason, RouteReason.OUTSIDE_ANALYTICS_RETENTION)
+
+    def test_range_ending_now_but_starting_earlier_goes_to_analytics_first(self):
+        decision = make_router().route(request_for("SecurityIncident", days_ago_start=1, days_ago_end=0))
+
+        self.assertEqual(decision.reason, RouteReason.ANALYTICS_FIRST)
 
     def test_unknown_table_goes_to_analytics_first(self):
         decision = make_router().route(request_for("NotInCatalog", days_ago_start=7, days_ago_end=1))
@@ -98,7 +103,7 @@ class EscalationTests(unittest.TestCase):
         self.assertIsNone(self.router.escalate(self.request, self.decision, result))
 
     def test_recent_range_does_not_escalate_because_the_lake_lags(self):
-        recent_request = request_for("DeviceProcessEvents", days_ago_start=1, days_ago_end=0)
+        recent_request = request_for("DeviceProcessEvents", days_ago_start=1 / 24, days_ago_end=0)
         recent_decision = self.router.route(recent_request)
 
         escalation = self.router.escalate(recent_request, recent_decision, analytics_result([], []))

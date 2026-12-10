@@ -1,7 +1,7 @@
 """The workspace's table catalogue: each table's plan and retentions, read from the Log Analytics tables API, so that
 the tier router needs no code change when a table moves between tiers (ADR-0003 C4)."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sentinel_agent.http_client import TokenProvider, get_json
 
@@ -17,6 +17,7 @@ class TableInfo:
     plan: str
     analytics_retention_days: int
     total_retention_days: int
+    columns: tuple[str, ...] = field(default=())
 
     @property
     def is_lake_only(self) -> bool:
@@ -32,9 +33,15 @@ def parse_tables(response: dict) -> dict[str, TableInfo]:
             plan=properties.get("plan", "Analytics"),
             analytics_retention_days=properties.get("retentionInDays", 0),
             total_retention_days=properties.get("totalRetentionInDays", 0),
+            columns=column_names(properties.get("schema", {})),
         )
         catalog[info.name] = info
     return catalog
+
+
+def column_names(schema: dict) -> tuple[str, ...]:
+    columns = schema.get("columns", []) + schema.get("standardColumns", [])
+    return tuple(column["name"] for column in columns)
 
 
 def load_catalog(workspace_resource_id: str, get_token: TokenProvider) -> dict[str, TableInfo]:

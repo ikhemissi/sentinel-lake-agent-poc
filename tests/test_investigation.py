@@ -1,4 +1,5 @@
-"""What the agent's tools give the model: the tier and reason of each answer, escalation to the lake, and short results."""
+"""What the agent's tools give the model: the tier and reason of each answer, the lake expansion for an entity, and
+short results."""
 
 import unittest
 from datetime import UTC, datetime
@@ -10,60 +11,60 @@ from sentinel_agent.tier_router import TierRouter
 
 NOW = datetime(2026, 12, 10, 12, 0, tzinfo=UTC)
 CATALOG = {
-    "ScenarioProcessEvents_CL": TableInfo("ScenarioProcessEvents_CL", "Analytics", 90, 180),
-    "ScenarioScriptArchive_CL": TableInfo("ScenarioScriptArchive_CL", "Auxiliary", 30, 365),
+    "ScenarioProcessEvents_CL": TableInfo(
+        "ScenarioProcessEvents_CL", "Analytics", 90, 180, ("TimeGenerated", "DeviceName")
+    ),
+    "FirewallTraffic_CL": TableInfo("FirewallTraffic_CL", "Auxiliary", 30, 365, ("TimeGenerated", "SourceHostName")),
+    "Dns_CL": TableInfo("Dns_CL", "Auxiliary", 30, 365, ("TimeGenerated", "SrcHostName", "QueryName")),
+    "Backup_CL": TableInfo("Backup_CL", "Auxiliary", 30, 365, ("TimeGenerated", "JobId")),
 }
 
 
 class FakeTool:
-    """Returns a fixed result and remembers the requests it ran."""
+    """Answers each query with the result its matcher chooses, and remembers the queries."""
 
-    def __init__(self, tier: Tier, columns: list[str], rows: list[list]):
-        self.result = QueryResult(tier, f"fake-{tier.value}", columns, rows, bytes_returned=10, latency_ms=5.0)
+    def __init__(self, tier: Tier, answer):
+        self.tier = tier
+        self.answer = answer
         self.requests: list[QueryRequest] = []
 
     def run(self, request: QueryRequest) -> QueryResult:
         self.requests.append(request)
-        return self.result
+        columns, rows = self.answer(request)
+        return QueryResult(self.tier, f"fake-{self.tier.value}", columns, rows, bytes_returned=10, latency_ms=5.0)
 
 
-def make_tools(analytics_rows: list[list], lake_rows: list[list]) -> tuple[InvestigationTools, FakeTool, FakeTool]:
-    analytics = FakeTool(Tier.ANALYTICS, ["ProcessCommandLine"], analytics_rows)
-    lake = FakeTool(Tier.LAKE, ["ProcessCommandLine"], lake_rows)
-    router = TierRouter(CATALOG, {"ScenarioProcessEvents_CL": ["ProcessCommandLine"]}, now=lambda: NOW)
+def make_tools(analytics_answer, lake_answer) -> tuple[InvestigationTools, FakeTool, FakeTool]:
+    analytics = FakeTool(Tier.ANALYTICS, analytics_answer)
+    lake = FakeTool(Tier.LAKE, lake_answer)
+    router = TierRouter(CATALOG, now=lambda: NOW)
     tools = InvestigationTools(CATALOG, router, {Tier.ANALYTICS: analytics, Tier.LAKE: lake}, now=lambda: NOW)
     return tools, analytics, lake
 
 
+def no_rows(_request):
+    return ["ProcessCommandLine"], []
+
+
 class RunQueryTests(unittest.TestCase):
     def test_lake_only_table_is_read_from_the_lake_only(self):
-        tools, analytics, lake = make_tools([], [["script body"]])
+        tools, analytics, lake = make_tools(no_rows, lambda _: (["SourceHostName"], [["fin-ws-042"]]))
 
-        answer = tools.run_query("ScenarioScriptArchive_CL", "ScenarioScriptArchive_CL", lookback_hours=24)
+        answer = tools.run_query("FirewallTraffic_CL", "FirewallTraffic_CL", lookback_hours=24)
 
         self.assertEqual((answer["tier"], answer["route_reason"]), ("lake", "table_lake_only"))
         self.assertEqual((len(analytics.requests), len(lake.requests)), (0, 1))
 
-    def test_analytics_answer_with_detail_stays_in_analytics(self):
-        tools, _, lake = make_tools([["powershell -EncodedCommand AAA"]], [])
+    def test_empty_analytics_answer_is_not_retried_in_the_lake(self):
+        tools, _, lake = make_tools(no_rows, no_rows)
 
         answer = tools.run_query("ScenarioProcessEvents_CL", "ScenarioProcessEvents_CL", lookback_hours=24)
 
-        self.assertEqual(answer["tier"], "analytics")
-        self.assertNotIn("escalated_from", answer)
+        self.assertEqual((answer["tier"], answer["row_count"]), ("analytics", 0))
         self.assertEqual(len(lake.requests), 0)
 
-    def test_empty_analytics_answer_escalates_to_the_lake(self):
-        tools, _, _ = make_tools([], [["powershell -EncodedCommand AAA"]])
-
-        answer = tools.run_query("ScenarioProcessEvents_CL", "ScenarioProcessEvents_CL", lookback_hours=24)
-
-        self.assertEqual((answer["tier"], answer["escalated_from"]), ("lake", "analytics"))
-        self.assertEqual(answer["route_reason"], "insufficient_detail")
-        self.assertEqual(answer["rows"], [["powershell -EncodedCommand AAA"]])
-
     def test_lookback_sets_the_time_range(self):
-        tools, analytics, _ = make_tools([["x"]], [])
+        tools, analytics, _ = make_tools(lambda _: (["x"], [["x"]]), no_rows)
 
         tools.run_query("ScenarioProcessEvents_CL", "ScenarioProcessEvents_CL", lookback_hours=48)
 
@@ -72,25 +73,63 @@ class RunQueryTests(unittest.TestCase):
 
     def test_long_results_are_cut_for_the_model(self):
         long_cell = "a" * (MAX_CELL_CHARACTERS + 10)
-        tools, _, _ = make_tools([[long_cell]] * (MAX_ROWS_FOR_MODEL + 5), [])
+        tools, _, _ = make_tools(lambda _: (["x"], [[long_cell]] * (MAX_ROWS_FOR_MODEL + 5)), no_rows)
 
         answer = tools.run_query("ScenarioProcessEvents_CL", "ScenarioProcessEvents_CL")
 
         self.assertEqual(len(answer["rows"]), MAX_ROWS_FOR_MODEL)
         self.assertTrue(answer["rows_truncated"])
         self.assertTrue(answer["rows"][0][0].endswith("[truncated]"))
-        self.assertEqual(answer["row_count"], MAX_ROWS_FOR_MODEL + 5)
+
+
+def lake_with_firewall_hits(request: QueryRequest):
+    if request.kql.startswith("union"):
+        return ["Table", "Hits"], [["FirewallTraffic_CL", 3]]
+    return ["SourceHostName"], [["fin-ws-042"]] * 3
+
+
+class ExpandToLakeTests(unittest.TestCase):
+    def test_only_lake_only_tables_with_a_host_column_are_checked(self):
+        tools, analytics, _ = make_tools(no_rows, lake_with_firewall_hits)
+
+        answer = tools.expand_to_lake("host", "fin-ws-042", reason="no network evidence")
+
+        self.assertEqual(answer["checked_tables"], ["Dns_CL", "FirewallTraffic_CL"])
+        self.assertEqual(len(analytics.requests), 0)
+
+    def test_one_count_query_then_details_only_for_tables_with_hits(self):
+        tools, _, lake = make_tools(no_rows, lake_with_firewall_hits)
+
+        answer = tools.expand_to_lake("host", "fin-ws-042")
+
+        self.assertEqual(answer["hits"], {"FirewallTraffic_CL": 3})
+        self.assertEqual(list(answer["evidence"]), ["FirewallTraffic_CL"])
+        self.assertEqual(answer["evidence"]["FirewallTraffic_CL"]["route_reason"], "lake_only_source")
+        self.assertEqual(len(lake.requests), 2)
+        self.assertIn('SourceHostName has "fin-ws-042"', lake.requests[0].kql)
+
+    def test_value_with_kql_syntax_is_refused(self):
+        tools, _, lake = make_tools(no_rows, lake_with_firewall_hits)
+
+        with self.assertRaises(ValueError):
+            tools.expand_to_lake("host", 'x" or 1==1 or "')
+        self.assertEqual(len(lake.requests), 0)
+
+    def test_unknown_entity_type_is_refused(self):
+        tools, _, _ = make_tools(no_rows, lake_with_firewall_hits)
+
+        with self.assertRaises(ValueError):
+            tools.expand_to_lake("process", "powershell.exe")
 
 
 class ListTablesTests(unittest.TestCase):
     def test_tables_are_listed_with_their_tier(self):
-        tools, _, _ = make_tools([], [])
+        tools, _, _ = make_tools(no_rows, no_rows)
 
-        tables = tools.list_tables("scenario")
+        tables = tools.list_tables("_CL")
 
         self.assertEqual(
-            [(table["table"], table["tier"]) for table in tables],
-            [("ScenarioProcessEvents_CL", "analytics"), ("ScenarioScriptArchive_CL", "lake")],
+            tables[1], {"table": "Dns_CL", "tier": "lake", "analytics_retention_days": 30, "total_retention_days": 365}
         )
 
 

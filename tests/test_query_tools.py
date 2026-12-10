@@ -88,6 +88,23 @@ class TableCatalogTests(unittest.TestCase):
         self.assertFalse(catalog["SecurityIncident"].is_lake_only)
         self.assertEqual(catalog["SecurityIncident"].total_retention_days, 180)
 
+    def test_columns_include_the_standard_ones(self):
+        body = {
+            "value": [
+                {
+                    "name": "Dns_CL",
+                    "properties": {
+                        "schema": {
+                            "columns": [{"name": "QueryName", "type": "string"}],
+                            "standardColumns": [{"name": "TenantId", "type": "guid"}],
+                        }
+                    },
+                }
+            ]
+        }
+
+        self.assertEqual(parse_tables(body)["Dns_CL"].columns, ("QueryName", "TenantId"))
+
 
 if __name__ == "__main__":
     unittest.main()

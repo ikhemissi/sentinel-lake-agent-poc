@@ -26,7 +26,7 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 | 2 | The time range starts before the table's Analytics retention | Lake | `outside_analytics_retention` |
 | 3 | The whole time range is newer than the mirroring delay (it starts less than the delay ago, C2) | Analytics | `too_recent_for_lake` |
 | 4 | Default | Analytics | `analytics_first` |
-| 5 | After an Analytics result: zero rows, or a required detail column empty (for example the script body), and rule 3 does not apply | Lake (escalation) | `insufficient_detail` |
+| ~~5~~ | ~~After an Analytics result with zero rows or empty detail columns, rerun in the lake~~ | — | removed 2026-12-10, see below |
 
 - The table catalogue (tier, retention per table) is loaded from the workspace at start-up (C4), or from a file in tests.
 - Each decision is a `RouteDecision(tier, reason, table, time_range)`, logged and added to the tool-call span
@@ -38,6 +38,20 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 Revision 2026-12-10: rule 3 first tested the *end* of the range. The agent's queries always end now, so every query
 was "too recent" and rule 5 could never escalate; found by the unit tests of the investigation tools.
 
+### Revision 2026-12-10: two kinds of "go to the lake"
+
+Experiment 03 showed that rule 5 only reran the **same** table in the lake. Within the Analytics retention the lake holds
+the same rows (A3 of ADR-0001), so the rerun cost a lake query and found nothing. The value of the lake is elsewhere:
+**lake-only sources** (firewalls, DNS, network access, syslog) that the Analytics tier never had.
+
+| Case | Decided by | How |
+|---|---|---|
+| A. The same table, older than its Analytics retention | Router, rules 1 to 4 | Unchanged; rule 5 removed |
+| B. Other, lake-only tables about the same entity | The model decides **when** (with a logged reason); code decides **where and how much** | Tool `expand_to_lake(entity_type, value, lookback_hours, reason)`: the catalogue's columns select every lake-only table that can mention a host, IP, user or domain; **one** union query counts hits per table; details only for tables with hits (at most 5 tables, 20 rows each). Values are restricted to plain identifiers before reaching KQL. Reason code `lake_only_source` |
+
+"Lake only when needed" (PRD O2) therefore means: needed when the Analytics evidence doesn't cover the period (case A)
+or the entity's activity (case B).
+
 ## Why hard to reverse
 
 The routing rules define what the benchmark measures (calls and cost per tier). Moving the decision into the prompt
@@ -47,7 +61,7 @@ later would make it untestable and change every figure of the report.
 
 - The model cannot query the lake directly; it can only ask, and the reason is visible.
 - The rules use the table catalogue, so new tables or retention changes need no code change.
-- Rule 5 needs to know which columns hold "detail" per table: a small mapping, reviewed with the analysts.
+- Case B needs a mapping from entity types to column names (`lake_expansion.ENTITY_COLUMNS`): reviewed per customer schema.
 
 ## Alternatives
 

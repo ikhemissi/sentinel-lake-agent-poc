@@ -17,7 +17,7 @@ class RouteReason(StrEnum):
     OUTSIDE_ANALYTICS_RETENTION = "outside_analytics_retention"
     TOO_RECENT_FOR_LAKE = "too_recent_for_lake"
     ANALYTICS_FIRST = "analytics_first"
-    INSUFFICIENT_DETAIL = "insufficient_detail"
+    LAKE_ONLY_SOURCE = "lake_only_source"
 
 
 @dataclass(frozen=True)

@@ -47,5 +47,5 @@ Everything here must be maintainable by human developers, whoever (or whatever) 
 If `.fast-start/pitfalls.md` exists (local only, git-ignored: never commit, copy or quote it), read it before changing
 infrastructure or services: it lists pitfalls known for this kind of project.
 
-- None recorded yet.
+- Deploy only after lint, tests and an import check pass, chained with `&&`: a failed check in a `;` chain still deployed a broken agent once.
 Add a pitfall here every time something bites you, in one line: the symptom, then what to do.

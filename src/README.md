@@ -26,6 +26,7 @@ Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
 | [table_catalog.py](sentinel_agent/table_catalog.py) | Each table's plan and retentions from the workspace (`Auxiliary` = lake-only) |
 | [query_tools.py](sentinel_agent/query_tools.py) | `AnalyticsTool` (Log Analytics query API) and `LakeHuntingTool` (Graph `runHuntingQuery`, always with a `Timespan`) |
 | [datagen/logs_ingestion.py](datagen/logs_ingestion.py) | Sends rows through the Logs Ingestion API (used by `00_` and `02_`) |
+| [triage_probe.py](sentinel_agent/triage_probe.py) | Calls Triage MCP `initialize` with a token and reports the claims and the answer (experiment 01) |
 | [investigation.py](sentinel_agent/investigation.py) | The agent's tools, framework-free: `run_query` (route, run, escalate, trace) and `list_tables` |
 | [http_client.py](sentinel_agent/http_client.py) | JSON over HTTPS with the standard library; times each call and counts bytes |
 

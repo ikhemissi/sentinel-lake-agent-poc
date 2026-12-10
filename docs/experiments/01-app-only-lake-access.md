@@ -33,6 +33,7 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
 | 09:5x | Log Analytics query API | Test app | 403 `InsufficientAccessError` (roles assigned minutes before; to retry) |
 | 10:42 | **Deployed hosted agent** (`run_query` → router → Graph `runHuntingQuery`) | **Agent identity** (`agentIdentity`, Graph `ThreatHunting.Read.All` granted by the postdeploy hook) | **5 rows**; routed to the lake with reason `table_lake_only`; 36.9 s end to end (model calls included) |
 | 10:5x | Triage MCP `initialize` ([03_triage_app_only.py](../../src/03_triage_app_only.py)) | **Test app, app-only** (client credentials, scope `4500ebfb-…/.default`) | Entra issues the token (`aud` = Sentinel Platform Services, `idtyp: app`, no `roles`); Triage answers **HTTP 401 "Failed to authenticate the request token"** |
+| 11:08 | Triage MCP `initialize`, from a temporary tool in the deployed agent (removed afterwards) | **Agent identity**, app-only | Same token shape (`aud` = Sentinel Platform Services, `idtyp: app`, no `roles`); **HTTP 401** "Failed to authenticate the request token" |
 
 ## Conclusion
 
@@ -44,4 +45,4 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
 - **The Foundry agent identity can hold the Graph application permission and use it**: the deployed hosted agent read the
   lake-only rows with its own identity, through its tier router (ADR-0002 B13 answered).
 - **Triage MCP refuses app-only tokens**: an app-only token for its audience is issued but rejected with 401 at
-  `initialize`. Not tried with the agent identity itself (same kind of token: app, no roles).
+  `initialize`, both for an app registration and for the **deployed agent's own identity**.

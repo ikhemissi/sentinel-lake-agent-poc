@@ -28,4 +28,4 @@ Found in the documentation review; each is checked by an experiment before the s
 | U4 | Yes, with Global Administrator (PIM) and a direct Owner role on the subscription. The lake is turned on by a retention change in Table management, not by a separate setup | [00](experiments/00-environment.md) steps 1 to 11 |
 | U2 | Yes, for an app registration: Graph `runHuntingQuery` with `ThreatHunting.Read.All` returns the lake-only rows, app-only. The agent identity too: the deployed agent read the lake-only rows (ADR-0002 B13) | [01](experiments/01-app-only-lake-access.md) |
 | U6 | Yes: Triage `RunAdvancedHuntingQuery` returns lake-only rows, about 90 minutes after ingestion | [01](experiments/01-app-only-lake-access.md) |
-| U1 | No: Triage MCP answers 401 to an app-only token for its audience | [01](experiments/01-app-only-lake-access.md) |
+| U1 | No: Triage MCP answers 401 to an app-only token for its audience, from an app registration and from the hosted agent's identity | [01](experiments/01-app-only-lake-access.md) |

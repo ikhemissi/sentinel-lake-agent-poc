@@ -82,7 +82,12 @@ def create_agent() -> Agent:
         model=os.environ["FOUNDRY_MODEL"],
         credential=credential(),
     )
-    return Agent(client=model, name="sentinel-investigator", instructions=INSTRUCTIONS, tools=[list_tables, run_query])
+    return Agent(
+        client=model,
+        name="sentinel-investigator",
+        instructions=INSTRUCTIONS,
+        tools=[list_tables, run_query],
+    )
 
 
 def main() -> None:

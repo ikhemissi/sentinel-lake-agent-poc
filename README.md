@@ -97,5 +97,7 @@ settings stay. Whether the lake's billing switch ends with the workspace is not 
 
 ```bash
 uv sync
-uv run python src/<script>.py
+azd env get-values > .env                                 # settings for the scripts
+PYTHONPATH=src uv run python src/<script>.py
+PYTHONPATH=src uv run python -m unittest discover -s tests # unit tests, no Azure call
 ```

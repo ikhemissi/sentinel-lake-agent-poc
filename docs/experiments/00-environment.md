@@ -70,10 +70,16 @@ Sentinel and are not mixed with the security data the agent reads.
     `RunAdvancedHuntingQuery` with `SecurityIncident | take 1` returns the 31-column schema and 0 rows (no incidents yet). The answer's
     `@odata.context` is `https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.security.huntingQueryResults`: the tool answers in the
     Microsoft Graph advanced hunting (`runHuntingQuery`) format. Whether it calls that API is not documented `[Inference]`.
+19. **Lake-only probe** (`infra/lake-probe.tf`, `src/00_send_lake_probe.py`), 2026-12-10: the custom table `LakeProbe_CL` uses table plan
+    **Auxiliary**, which is the Sentinel *Data Lake tier* ([Auxiliary / Lake plan](https://learn.microsoft.com/azure/azure-monitor/logs/create-custom-table-auxiliary)).
+    After creation: plan Auxiliary, retention 30, total 365. A **Direct** data collection rule sends rows to it; names of Direct rules are limited to
+    30 characters. 5 rows sent at 08:25 UTC through the Logs Ingestion API with the deployer's identity (HTTP 204).
+    Right after sending, `RunAdvancedHuntingQuery` answered *"Failed to resolve table or column expression named 'LakeProbe_CL'"*: a new table
+    takes 90 to 120 minutes to appear ([G5](../../GOTCHAS.md)). Check again from about 10:15 UTC.
 
 ## Result
 
-Steps 1 to 18 done. **Sentinel is ready:** the lake tier is on and the MCP Triage tools answer for the deployer. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+Steps 1 to 19 done. **Sentinel is ready:** the lake tier is on and the MCP Triage tools answer for the deployer. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
 flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is not a provisioning delay (still
 404 about 20 hours later, step 15). The documentation explains it (step 16): with the integrated onboarding, the lake is queried through the MCP **Triage** collection, not the Data Exploration collection or the lake KQL API. Next: test the Triage tools with a client that is allowed to request `SentinelPlatform.DelegatedAccess` (VS Code).
 

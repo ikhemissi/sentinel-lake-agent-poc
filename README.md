@@ -1,5 +1,7 @@
 # Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents through the Sentinel MCP server
 
+![Architecture: a Foundry hosted agent with its own identity queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
+
 **Question:** Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?
 
 **Time box:** Step by step; stop and report after each step · **Status:** in progress

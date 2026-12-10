@@ -90,8 +90,8 @@ azd up                                            # provision, then deploy the s
 
 Later changes: `azd provision --preview`, read the plan, then `azd provision`.
 
-Tear it down when the spike ends: `azd down --purge`. It deletes the SIEM workspace; the lake setting and its billing
-switch belong to the workspace, and the tenant's Defender settings stay.
+Tear it down when the spike ends: `azd down --purge`. It deletes the SIEM workspace and its tables; the tenant's Defender
+settings stay. Whether the lake's billing switch ends with the workspace is not documented (assumption: yes).
 
 ## Run the experiments' code
 

@@ -1,6 +1,6 @@
 # ADR-0003 — A deterministic tier router in code
 
-**Status:** proposed · **Date:** 2026-12-08
+**Status:** proposed (revised 2026-12-10) · **Date:** 2026-12-08
 
 ## Context
 
@@ -12,8 +12,8 @@ needs more detail or history. The decision must be explicit, logged and testable
 |---|---|---|---|
 | C1 | Each table has an Analytics retention and a total (lake) retention, up to 12 years; a table can be lake-only, and then analytics rules and hunting stop on it | confirmed | [Table tiers and retention](https://learn.microsoft.com/azure/sentinel/manage-table-tiers-retention) |
 | C2 | Data reaches the lake 90 to 120 minutes after it is ingested or after a tier change; only data ingested after onboarding is mirrored | confirmed | [Lake onboarding](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-onboarding) |
-| C3 | Lake interactive queries: 30 per minute and 10 concurrent per tenant, 500,000 rows, 64 MB, 4-minute timeout; excess requests are rejected, not queued | confirmed (another page says 8 minutes) | [Lake service limits](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-service-limits), [KQL queries](https://learn.microsoft.com/azure/sentinel/datalake/kql-queries) |
-| C4 | Table tiers and retentions can be read from the workspace (tables API) | assumed | — |
+| C3 | Lake interactive query limits (30 per minute and 10 concurrent per tenant, 500,000 rows, 64 MB, 4-minute timeout) are documented for lake KQL; the limits of advanced hunting (Graph `runHuntingQuery`, Triage `RunAdvancedHuntingQuery`) over the lake tier are not | confirmed (lake KQL; another page says 8 minutes) / unknown (advanced hunting) | [Lake service limits](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-lake-service-limits), [KQL queries](https://learn.microsoft.com/azure/sentinel/datalake/kql-queries) |
+| C4 | Table tiers and retentions can be read from the workspace (tables API): a lake-only table has plan `Auxiliary`; Analytics tables show `retentionInDays` and `totalRetentionInDays` | confirmed | [Experiment 00](../experiments/00-environment.md) steps 11, 19 |
 
 ## Decision
 
@@ -22,7 +22,7 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 
 | Rule | Condition | Tier | Reason code |
 |---|---|---|---|
-| 1 | The table is lake-only | Lake | `table_lake_only` |
+| 1 | The table is lake-only (plan `Auxiliary`) | Lake | `table_lake_only` |
 | 2 | The time range starts before the table's Analytics retention | Lake | `outside_analytics_retention` |
 | 3 | The time range ends less than the mirroring delay ago (C2) | Analytics | `too_recent_for_lake` |
 | 4 | Default | Analytics | `analytics_first` |
@@ -32,7 +32,8 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 - Each decision is a `RouteDecision(tier, reason, table, time_range)`, logged and added to the tool-call span
   (`route.tier`, `route.reason`), so the benchmark counts calls per tier and why.
 - The router is unit-tested on every rule and on their order, with no Azure call.
-- Lake queries go through a small limiter that respects C3 (no retry storm when the lake rejects a request).
+- Lake queries go through a small limiter that respects C3 (no retry storm when the lake rejects a request); the real
+  limits of advanced hunting over the lake are measured in the benchmark.
 
 ## Why hard to reverse
 

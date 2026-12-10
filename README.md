@@ -50,6 +50,31 @@ The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FIND
 | [Retest plan](docs/RETEST-PLAN.md) | What to run again when a product changes |
 | [Demo runbook](docs/DEMO-RUNBOOK.md) | How to show the results |
 
+## Tenant prerequisites and Sentinel setup
+
+Checked on 2026-12-10 ([experiment 00](docs/experiments/00-environment.md)). Sentinel and its data lake are tenant-wide:
+use a test tenant.
+
+| Need | Why |
+|---|---|
+| A region with Sentinel, the data lake and Foundry Agent Service (for example `francecentral`) | [Sentinel regions](https://learn.microsoft.com/azure/sentinel/geographical-availability-data-residency), [Foundry regions](https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions) |
+| **Owner on the subscription itself**, unconditional (inherited from a management group is not enough) | Connecting Sentinel to the Defender portal ([G14](GOTCHAS.md)) |
+| **Global Administrator** or Security Administrator (PIM is fine) | Defender portal onboarding; later, consent for the agent's Graph permission |
+
+Steps:
+
+1. `azd provision` creates the SIEM workspace with Sentinel ([sentinel.tf](infra/sentinel.tf)). New workspaces are connected
+   to the Defender portal automatically; check **Settings → Microsoft Sentinel → SIEM workspaces**: *Connected*, *Primary*.
+2. Turn the lake on: in the Defender portal, **Setup and configuration → Data management → Data & connectors → Tables**,
+   pick `SecurityIncident` → **Retention**, keep the **Analytics tier**, raise **total retention** (for example 180 days)
+   and confirm the billing prompt. There is no separate "Data lake → Start setup" for tenants onboarded after
+   September 2026 ([G17](GOTCHAS.md)).
+3. Check the Sentinel MCP **Triage** collection in VS Code: **MCP: Add Server → HTTP →**
+   `https://sentinel.microsoft.com/mcp/triage`, sign in, ask *"List the advanced hunting tables"*. The Data exploration
+   collection and the lake KQL API answer `TenantNotFound` for these tenants ([G18](GOTCHAS.md)).
+4. Lake-only test data: `azd env get-values > .env && uv run python src/00_send_lake_probe.py` sends rows to
+   `LakeProbe_CL` ([lake-probe.tf](infra/lake-probe.tf), Auxiliary plan = lake tier); query it through Triage two hours later.
+
 ## Environment
 
 The infrastructure is one Terraform root (`infra/`), one file per part, built from the modules in `infra/modules/`. azd runs the steps of `infra/hooks/<event>/` around it (state backend before, configuration after, a clean teardown).
@@ -65,7 +90,8 @@ azd up                                            # provision, then deploy the s
 
 Later changes: `azd provision --preview`, read the plan, then `azd provision`.
 
-Tear it down when the spike ends: `azd down --purge`.
+Tear it down when the spike ends: `azd down --purge`. It deletes the SIEM workspace; the lake setting and its billing
+switch belong to the workspace, and the tenant's Defender settings stay.
 
 ## Run the experiments' code
 

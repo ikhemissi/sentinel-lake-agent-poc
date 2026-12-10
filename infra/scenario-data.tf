@@ -65,8 +65,11 @@ resource "azurerm_sentinel_alert_rule_scheduled" "xyz001_encoded_powershell" {
   query_period               = "PT1H"
   trigger_operator           = "GreaterThan"
   trigger_threshold          = 0
-  tactics                    = ["Execution"]
-  techniques                 = ["T1059"]
+  # Each run looks back one hour: without suppression, every 5-minute run raises the same alert and a new incident.
+  suppression_enabled  = true
+  suppression_duration = "PT1H"
+  tactics              = ["Execution"]
+  techniques           = ["T1059"]
 
   incident {
     create_incident_enabled = true

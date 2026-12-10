@@ -43,7 +43,7 @@ flowchart LR
 | Question | Answer so far |
 |---|---|
 | Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401), from an app registration and from the agent identity. **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
-| Q1.2 Tier routing | Router in code, 25 unit tests; deployed agent routes a lake-only table to the lake (`table_lake_only`) and process events to Analytics. Reference question on XYZ001 pending |
+| Q1.2 Tier routing | **The agent answers the reference question on XYZ001 from both tiers** (incident and events from Analytics, script from the lake) in 53 s, with its own identity ([02](docs/experiments/02-reference-question.md)) |
 | Q1.3 Cost and latency | First figures: lake query 3.35 s (5 rows, Graph app-only); agent answers in 10 to 37 s end to end. Benchmark pending |
 | Q1.4 Limits and quirks | New lake tables appear after ~90 min; Data exploration and the lake KQL API answer `TenantNotFound`; Graph hunting looks back 30 days unless `Timespan` is set; see [GOTCHAS](GOTCHAS.md) |
 

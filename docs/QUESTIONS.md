@@ -4,7 +4,7 @@
 |---|---|---|---|
 | Q1 | Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query? | — | open |
 | Q1.1 | Does the Sentinel MCP server accept app-only tokens from the hosted agent's agent identity (Entra Agent ID), and which roles does the identity need? ([PRD](PRD.md) O1, R1, R6) | [00](experiments/00-environment.md), [01](experiments/01-app-only-lake-access.md) | **answered: no.** Triage MCP rejects app-only tokens (401). The agent reads the lake with its own identity through Graph advanced hunting (`ThreatHunting.Read.All`); Triage MCP works only with a user token |
-| Q1.2 | Can the tier routing (Analytics first, lake only when needed) be decided in code, logged and tested? (O2) | — | open |
+| Q1.2 | Can the tier routing (Analytics first, lake only when needed) be decided in code, logged and tested? (O2) | [02](experiments/02-reference-question.md) | partly answered: router in code with 25 unit tests; the deployed agent answers the reference question from both tiers; routing spans to check in Application Insights |
 | Q1.3 | What does an investigation cost (LLM, tool calls, lake query) and how long does it take, per step and end to end? (O3) | — | open |
 | Q1.4 | Which limits and quirks matter for a production design (result size, timeouts, KQL differences, latency per tier, throttling)? (O4) | — | open |
 

@@ -51,13 +51,15 @@ Sentinel and are not mixed with the security data the agent reads.
     the MCP `initialize` call returned **HTTP 404 `{"error":{"code":"TenantNotFound","message":"Tenant not registered"}}`**, as did `tools/call`.
 14. Defender portal, Advanced hunting: no reference to the Analytics or Data Lake tiers (no tier or scope selector), although the
     [what's new](https://learn.microsoft.com/azure/sentinel/whats-new) page says lake data is queried from Advanced hunting.
-15. Next check: re-probe the lake KQL API and the MCP server on 2026-12-10 in the morning (about 20 hours after step 11).
+15. 2026-12-10 08:41, about 20 hours after step 11: the lake KQL API and the MCP server `initialize` call **still answer 404 `TenantNotFound`**.
+    `SecurityIncident` still shows Analytics plan, retention 90, total 180. There is still no `Microsoft.SentinelPlatformServices` resource and no
+    `msg-resources-…` managed identity in the subscription.
 
 ## Result
 
-Steps 1 to 14 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
-flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is unknown whether
-this is a provisioning delay or an expected difference for this onboarding.
+Steps 1 to 15 done. **Blocked:** in this tenant, on 2026-12-09, the lake turned on through Table management (the integrated
+flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is not a provisioning delay (still
+404 about 20 hours later, step 15). Either the integrated lake tier is not served by these endpoints, or this tenant's lake did not finish provisioning. Next: a support request.
 
 The documentation says the data lake no longer needs a separate onboarding since September 2026: onboarding Sentinel and
 connecting the workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management

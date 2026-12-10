@@ -31,6 +31,7 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
 | 09:55 | Triage `RunAdvancedHuntingQuery` | Deployer (delegated) | **5 rows** (`summarize` → `Rows = 5`) |
 | 09:56 | Log Analytics query API | Deployer | **0 rows**, 948 ms |
 | 09:5x | Log Analytics query API | Test app | 403 `InsufficientAccessError` (roles assigned minutes before; to retry) |
+| 10:42 | **Deployed hosted agent** (`run_query` → router → Graph `runHuntingQuery`) | **Agent identity** (`agentIdentity`, Graph `ThreatHunting.Read.All` granted by the postdeploy hook) | **5 rows**; routed to the lake with reason `table_lake_only`; 36.9 s end to end (model calls included) |
 
 ## Conclusion
 
@@ -39,5 +40,6 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
 - **The Triage MCP collection reads the lake tier** too, with a delegated token. This matches [what's new](https://learn.microsoft.com/azure/sentinel/whats-new).
 - **The Log Analytics query API doesn't return lake-only rows** (0 rows for the same query): the Analytics and lake
   paths are cleanly separated, which is what the tier router relies on.
-- Still open: whether the **Foundry agent identity** can hold the Graph application permission (ADR-0002 B13), and
-  whether Triage accepts an app-only token (U1). Both are tested once the hosted agent is deployed.
+- **The Foundry agent identity can hold the Graph application permission and use it**: the deployed hosted agent read the
+  lake-only rows with its own identity, through its tier router (ADR-0002 B13 answered).
+- Still open: whether Triage MCP accepts an app-only token (U1); its resource app has no app roles, so it is unlikely.

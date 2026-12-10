@@ -3,7 +3,7 @@
 | # | Question | Experiments | Status |
 |---|---|---|---|
 | Q1 | Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query? | — | open |
-| Q1.1 | Does the Sentinel MCP server accept app-only tokens from the hosted agent's agent identity (Entra Agent ID), and which roles does the identity need? ([PRD](PRD.md) O1, R1, R6) | [00](experiments/00-environment.md), [01](experiments/01-app-only-lake-access.md) | partly answered: the lake is readable **app-only through Graph advanced hunting** (`ThreatHunting.Read.All`) and through Triage MCP with a user token; the agent identity itself is still to test |
+| Q1.1 | Does the Sentinel MCP server accept app-only tokens from the hosted agent's agent identity (Entra Agent ID), and which roles does the identity need? ([PRD](PRD.md) O1, R1, R6) | [00](experiments/00-environment.md), [01](experiments/01-app-only-lake-access.md) | partly answered: **the deployed agent reads the lake with its own identity** through Graph advanced hunting (`ThreatHunting.Read.All`); Triage MCP reads it with a user token; Triage with an app-only token is still to test (unlikely, no app roles) |
 | Q1.2 | Can the tier routing (Analytics first, lake only when needed) be decided in code, logged and tested? (O2) | — | open |
 | Q1.3 | What does an investigation cost (LLM, tool calls, lake query) and how long does it take, per step and end to end? (O3) | — | open |
 | Q1.4 | Which limits and quirks matter for a production design (result size, timeouts, KQL differences, latency per tier, throttling)? (O4) | — | open |
@@ -27,5 +27,5 @@ Found in the documentation review; each is checked by an experiment before the s
 |---|---|---|
 | U3 | Yes: francecentral supports the Sentinel data lake and Foundry Agent Service | [00](experiments/00-environment.md) setup |
 | U4 | Yes, with Global Administrator (PIM) and a direct Owner role on the subscription. The lake is turned on by a retention change in Table management, not by a separate setup | [00](experiments/00-environment.md) steps 1 to 11 |
-| U2 | Yes, for an app registration: Graph `runHuntingQuery` with `ThreatHunting.Read.All` returns the lake-only rows, app-only. The agent identity itself: pending (ADR-0002 B13) | [01](experiments/01-app-only-lake-access.md) |
+| U2 | Yes, for an app registration: Graph `runHuntingQuery` with `ThreatHunting.Read.All` returns the lake-only rows, app-only. The agent identity too: the deployed agent read the lake-only rows (ADR-0002 B13) | [01](experiments/01-app-only-lake-access.md) |
 | U6 | Yes: Triage `RunAdvancedHuntingQuery` returns lake-only rows, about 90 minutes after ingestion | [01](experiments/01-app-only-lake-access.md) |

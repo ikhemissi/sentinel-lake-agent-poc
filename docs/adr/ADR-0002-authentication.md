@@ -20,7 +20,7 @@ Only a service principal or a managed identity may be used: no On-Behalf-Of, no 
 | B10 | Entra Agent ID blocks highly privileged directory roles for agents; reader roles, including Security Reader, can be assigned | confirmed | [Authorization in Entra Agent ID](https://learn.microsoft.com/entra/agent-id/authorization-agent-id) |
 | B11 | Conditional Access can target agent identities specifically (block all, allow some, block risky) | confirmed | [Manage agent identities](https://learn.microsoft.com/entra/agent-id/manage-agent-identities-admin) |
 | B12 | Microsoft Graph advanced hunting (`POST /security/runHuntingQuery`) supports the application permission `ThreatHunting.Read.All`; granting it needs admin consent | **confirmed and tested**: an app registration with it reads lake-only rows app-only | [runHuntingQuery](https://learn.microsoft.com/graph/api/security-security-runhuntingquery), [experiment 01](../experiments/01-app-only-lake-access.md) |
-| B13 | A Microsoft Graph application permission can be granted to a Foundry agent identity | unknown | — |
+| B13 | A Microsoft Graph application permission can be granted to a Foundry agent identity | **confirmed**: `ThreatHunting.Read.All` assigned to the agent identity (type `agentIdentity`) and used by the deployed agent to read lake-only rows | [Experiment 01](../experiments/01-app-only-lake-access.md) |
 | B8 | Hosted-agent telemetry to Application Insights needs Monitoring Metrics Publisher for the agent identity | confirmed | [Hosted agent tracing](https://learn.microsoft.com/azure/foundry/observability/quickstarts/quickstart-tracing-hosted-agent) |
 
 ## Decision

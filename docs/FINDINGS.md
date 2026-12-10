@@ -19,9 +19,9 @@ retention change in Table management ([00](experiments/00-environment.md) steps 
 Data exploration collection and the lake KQL API are not available (404 `TenantNotFound` for 20 hours, steps 12 to 15). The
 Triage collection answers with a delegated token: 185 tables, `SecurityIncident` queryable (step 18). Lake-only rows
 are readable about 90 minutes after ingestion through Triage (user token) and through Graph advanced hunting **app-only**
-(3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). Open:
-whether the Foundry agent identity can hold the Graph permission, and whether Triage accepts an app-only token
-([GOTCHAS](../GOTCHAS.md) G19). Cost and latency: not measured yet.
+(3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). The deployed hosted
+agent read them with its **own identity**, through its tier router (36.9 s end to end). Open: whether Triage accepts
+an app-only token ([GOTCHAS](../GOTCHAS.md) G19). Cost and latency: not measured yet.
 
 ## What we would do differently
 

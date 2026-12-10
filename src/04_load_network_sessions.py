@@ -4,33 +4,16 @@ scenario already loaded (src/02_load_scenario.py): the incident's connections, t
 Settings: `azd env get-values > .env` (SCENARIO_NETWORK_*, SENTINEL_WORKSPACE_CUSTOMER_ID)."""
 
 import os
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 
-from azure.identity import AzureCliCredential
 from dotenv import load_dotenv
 
 from datagen.logs_ingestion import send_rows
 from datagen.network_sessions import background_sessions, incident_sessions
-from sentinel_agent.query import QueryRequest
-from sentinel_agent.query_tools import AnalyticsTool
+from datagen.scenario import latest_scenario
 
-LATEST_SCENARIO_QUERY = """ScenarioProcessEvents_CL
-| where FileName =~ "powershell.exe"
-| summarize arg_max(TimeGenerated, ScenarioId)"""
 BACKGROUND_HOURS = 24
 BACKGROUND_ROWS_PER_HOUR = 20
-
-
-def latest_scenario(customer_id: str) -> tuple[str, datetime]:
-    credential = AzureCliCredential()
-    tool = AnalyticsTool(customer_id, lambda scope: credential.get_token(scope).token)
-    end = datetime.now(UTC)
-    request = QueryRequest("ScenarioProcessEvents_CL", LATEST_SCENARIO_QUERY, start=end - timedelta(days=30), end=end)
-    result = tool.run(request)
-    if result.row_count == 0:
-        raise SystemExit("No scenario loaded yet: run src/02_load_scenario.py first.")
-    started = datetime.fromisoformat(result.column_values("TimeGenerated")[0])
-    return result.column_values("ScenarioId")[0], started
 
 
 def main() -> None:

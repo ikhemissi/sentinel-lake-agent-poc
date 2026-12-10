@@ -1,0 +1,77 @@
+{
+  "families": {
+    "network_traffic": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "DeviceVendor", "type": "string"}, {"name": "DeviceProduct", "type": "string"},
+      {"name": "DeviceAction", "type": "string"}, {"name": "SourceIP", "type": "string"},
+      {"name": "SourceHostName", "type": "string"}, {"name": "DestinationIP", "type": "string"},
+      {"name": "DestinationHostName", "type": "string"}, {"name": "DestinationPort", "type": "int"},
+      {"name": "Protocol", "type": "string"}, {"name": "SentBytes", "type": "long"},
+      {"name": "ReceivedBytes", "type": "long"}, {"name": "Message", "type": "string"}
+    ],
+    "syslog": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "Computer", "type": "string"}, {"name": "HostIP", "type": "string"},
+      {"name": "Facility", "type": "string"}, {"name": "SeverityLevel", "type": "string"},
+      {"name": "ProcessName", "type": "string"}, {"name": "SyslogMessage", "type": "string"}
+    ],
+    "authentication": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "Vendor", "type": "string"}, {"name": "Product", "type": "string"},
+      {"name": "EventType", "type": "string"}, {"name": "Result", "type": "string"},
+      {"name": "UserName", "type": "string"}, {"name": "SrcHostName", "type": "string"},
+      {"name": "SrcIP", "type": "string"}, {"name": "TargetResource", "type": "string"},
+      {"name": "Reason", "type": "string"}
+    ],
+    "dns": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "Vendor", "type": "string"}, {"name": "SrcIP", "type": "string"},
+      {"name": "SrcHostName", "type": "string"}, {"name": "QueryName", "type": "string"},
+      {"name": "QueryType", "type": "string"}, {"name": "ResponseCode", "type": "string"},
+      {"name": "ResponseIP", "type": "string"}
+    ],
+    "security_alert": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "Vendor", "type": "string"}, {"name": "Product", "type": "string"},
+      {"name": "AlertName", "type": "string"}, {"name": "Severity", "type": "string"},
+      {"name": "HostName", "type": "string"}, {"name": "SrcIP", "type": "string"},
+      {"name": "DstHostName", "type": "string"}, {"name": "Description", "type": "string"}
+    ],
+    "email": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "Vendor", "type": "string"}, {"name": "Sender", "type": "string"},
+      {"name": "Recipient", "type": "string"}, {"name": "Subject", "type": "string"},
+      {"name": "AttachmentName", "type": "string"}, {"name": "Verdict", "type": "string"},
+      {"name": "Action", "type": "string"}
+    ],
+    "windows_event": [
+      {"name": "TimeGenerated", "type": "datetime"}, {"name": "ScenarioId", "type": "string"},
+      {"name": "Computer", "type": "string"}, {"name": "EventID", "type": "int"},
+      {"name": "Activity", "type": "string"}, {"name": "Account", "type": "string"},
+      {"name": "LogonType", "type": "int"}, {"name": "IpAddress", "type": "string"},
+      {"name": "Details", "type": "string"}
+    ]
+  },
+  "sources": [
+    {"key": "arista", "table": "AristaSwitchSyslog_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Arista", "product": "EOS"},
+    {"key": "ciscoios", "table": "CiscoIosSyslog_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Cisco", "product": "IOS"},
+    {"key": "firepower", "table": "CiscoFirepowerTraffic_CL", "family": "network_traffic", "plan": "Auxiliary", "vendor": "Cisco", "product": "Firepower"},
+    {"key": "ciscoise", "table": "CiscoIseAuth_CL", "family": "authentication", "plan": "Auxiliary", "vendor": "Cisco", "product": "ISE"},
+    {"key": "juniper", "table": "JuniperSrxTraffic_CL", "family": "network_traffic", "plan": "Auxiliary", "vendor": "Juniper", "product": "SRX"},
+    {"key": "fortigate", "table": "FortiGateTraffic_CL", "family": "network_traffic", "plan": "Auxiliary", "vendor": "Fortinet", "product": "FortiGate"},
+    {"key": "checkpoint", "table": "CheckPointTraffic_CL", "family": "network_traffic", "plan": "Auxiliary", "vendor": "Check Point", "product": "Quantum"},
+    {"key": "netscaler", "table": "NetScalerAdc_CL", "family": "network_traffic", "plan": "Auxiliary", "vendor": "Citrix", "product": "NetScaler ADC"},
+    {"key": "cyberark", "table": "CyberArkPam_CL", "family": "authentication", "plan": "Auxiliary", "vendor": "CyberArk", "product": "PAM"},
+    {"key": "darktrace", "table": "DarktraceAlerts_CL", "family": "security_alert", "plan": "Analytics", "vendor": "Darktrace", "product": "Enterprise Immune System"},
+    {"key": "forescout", "table": "ForescoutNac_CL", "family": "authentication", "plan": "Auxiliary", "vendor": "Forescout", "product": "eyeSight"},
+    {"key": "corvil", "table": "CorvilAnalytics_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Corvil", "product": "Analytics"},
+    {"key": "infoblox", "table": "InfobloxDns_CL", "family": "dns", "plan": "Auxiliary", "vendor": "Infoblox", "product": "NIOS"},
+    {"key": "secureemail", "table": "CiscoSecureEmail_CL", "family": "email", "plan": "Analytics", "vendor": "Cisco", "product": "Secure Email"},
+    {"key": "graylog", "table": "GraylogEvents_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Graylog", "product": "Graylog"},
+    {"key": "vmware", "table": "VmwareEsxiSyslog_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "VMware", "product": "ESXi"},
+    {"key": "linux", "table": "LinuxSyslog_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Linux", "product": "rsyslog"},
+    {"key": "windows", "table": "WindowsSecurityEvents_CL", "family": "windows_event", "plan": "Analytics", "vendor": "Microsoft", "product": "Windows"},
+    {"key": "netbackup", "table": "NetBackupJobs_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Veritas", "product": "NetBackup"},
+    {"key": "storage", "table": "StorageArraySyslog_CL", "family": "syslog", "plan": "Auxiliary", "vendor": "Storage", "product": "Array"}
+  ]
+}

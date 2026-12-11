@@ -1,20 +1,28 @@
 # Findings — Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents through the Sentinel MCP server
 
-**Date:** 2026-12-10 (in progress) · **Versions tested:** see [experiment 00](experiments/00-environment.md)
+**Date:** 2026-12-11 · **Versions tested:** see [experiment 00](experiments/00-environment.md)
 
 ## Summary
 
-In progress. For a tenant onboarded to Sentinel after 23 September 2026 (integrated SIEM and data lake), the standard
-Sentinel MCP path to the lake is the **Triage** collection (`RunAdvancedHuntingQuery`). The Data exploration collection
-(`query_lake`) and the lake KQL REST API answer `TenantNotFound`. The Triage tools work with a user's delegated token.
-Their resource app has no app roles; an app-only identity reads the same lake data through Microsoft Graph advanced
-hunting (`ThreatHunting.Read.All`), tested with an app registration ([01](experiments/01-app-only-lake-access.md)).
+- **Yes, with one change of path.** A Foundry hosted agent, under its own Entra agent identity (no user, no secret),
+  investigates Sentinel incidents across the Analytics tier and the data lake. It answered the reference question in
+  under 2 minutes and rebuilt a cross-source incident story from 8 sources ([02](experiments/02-reference-question.md),
+  [03](experiments/03-cross-source-investigation.md)).
+- **Not through the standard Sentinel MCP server.** Its Triage collection reads the lake but rejects app-only tokens
+  (401), and its Data exploration collection isn't available to tenants onboarded after September 2026. The app-only
+  agent reaches the lake through **Microsoft Graph advanced hunting** ([01](experiments/01-app-only-lake-access.md)).
+- **Analytics first, lake only when needed, decided in code:** a router splits each query at the Analytics retention,
+  and a lake expansion searches lake-only sources for a host, IP, user or domain, counting before reading. Every query
+  is traced with its tier and reason.
+- **Cost and latency (test data, public list prices):** $0.001 to $0.014 of model tokens per investigation; 17 s to 4
+  minutes, dominated by lake queries (3 to 10 s each). Lake query cost depends on the GB analyzed and must be measured
+  on customer volumes ([04](experiments/04-benchmark.md)).
 
 ## Answers
 
 ### Q1 — Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?
 
-**Connectivity, routing and cost answered for the test data.** The deployed agent answered the reference question on
+**Answered** (cost for the test data). The deployed agent answered the reference question on
 incident XYZ001 correctly in 53 s, with the incident and process events from the Analytics tier and the script from
 the lake ([02](experiments/02-reference-question.md)). With 20 security sources, mostly lake only, it rebuilt the whole
 story (email, process chain, DNS, firewall download, last contact) across 8 sources in 216 s, through `expand_to_lake`,
@@ -30,6 +38,21 @@ are readable about 90 minutes after ingestion through Triage (user token) and th
 (3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). The deployed hosted
 agent read them with its **own identity**, through its tier router (36.9 s end to end). Triage MCP rejects an
 app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP server serves only user-delegated agents. Cost and latency: not measured yet.
+
+### Q1.4 — Which limits and quirks matter for a production design?
+
+**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (29 entries, each with its source):
+
+| Area | What matters | Design consequence |
+|---|---|---|
+| Access path | For tenants onboarded after September 2026, the MCP Data exploration collection and the lake KQL API answer `TenantNotFound`; MCP Triage reads the lake but rejects app-only tokens (G17–G19) | An app-only agent reaches the lake through Graph advanced hunting (`ThreatHunting.Read.All`); MCP fits user-delegated agents |
+| Freshness | New tables and tier changes reach the lake after 90–120 minutes (G5); the ingestion API can't backdate more than 2 days (G24) | Route recent data to Analytics; load demo data two hours ahead |
+| Query window | Graph advanced hunting looks back 30 days unless `Timespan` is set, silently (G22) | Always send the time range |
+| Latency | Lake queries 3–10 s each, Analytics about 0.5 s (G27); investigations take 17 s to 4 minutes ([04](experiments/04-benchmark.md)) | Analytics first, split at the retention boundary, count before reading lake tables |
+| Throttling | Lake interactive queries are limited per tenant (30/min, 10 concurrent, G6); the model deployment's tokens per minute stopped a runaway run (G28) | Bound each run (tool calls, time), retry 429s, size the model deployment for concurrent investigations |
+| Results | 500,000 rows and 64 MB per lake query, 4-minute timeout (G6, G7); MCP `query_lake` has no pagination (G9) | Project and summarise in KQL; the tools cut results to 50 rows and 4,000 characters per cell for the model |
+| Cost | Lake queries are billed per GB analyzed, which isn't reported per query (G11); the endpoint's token `usage` is 3× the real count (G29) | Measure GB analyzed on customer volumes; price from model spans or the account metric |
+| Operations | Onboarding needs a direct, unconditional subscription Owner and Global or Security Administrator (G14); default telemetry sampling dropped all agent spans (G26) | Plan the tenant roles; set `sampling_ratio=1.0` and check spans after each deployment |
 
 ## What we would do differently
 

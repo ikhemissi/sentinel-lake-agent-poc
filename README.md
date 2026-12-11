@@ -50,7 +50,7 @@ flowchart LR
 |---|---|
 | Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401), from an app registration and from the agent identity. **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
 | Q1.2 Tier routing | Decided in code: the router splits a range at the Analytics retention (recent part on Analytics, older part on the lake), and `expand_to_lake` searches lake-only sources for a host, IP, user or domain. The agent rebuilds XYZ001 across 8 sources with each piece of evidence on the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
-| Q1.3 Cost and latency | Cross-source investigation: 174 s, 10 model calls (102k input / 7k output tokens), 13 Analytics queries (6 s), 17 lake queries (80 s). Lake queries ~12× slower than Analytics. Benchmark over 5 to 10 questions pending |
+| Q1.3 Cost and latency | **$0.001–0.014 of model tokens per investigation** at public list price; **17 s** (Analytics only) **to 4 min** (cross-source). Lake queries (3–10 s each) dominate the time; lake query cost scales with GB analyzed and must be measured on customer volumes ([04](docs/experiments/04-benchmark.md)) |
 | Q1.4 Limits and quirks | New lake tables appear after ~90 min; Data exploration and the lake KQL API answer `TenantNotFound`; Graph hunting looks back 30 days unless `Timespan` is set; see [GOTCHAS](GOTCHAS.md) |
 
 The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
@@ -125,4 +125,6 @@ uv sync
 azd env get-values > .env                                 # settings for the scripts
 PYTHONPATH=src uv run python src/<script>.py
 PYTHONPATH=src uv run python -m unittest discover -s tests # unit tests, no Azure call
+PYTHONPATH=src uv run python eval/run_benchmark.py         # benchmark against the deployed agent
+PYTHONPATH=src uv run python eval/build_report.py <stamp>  # report from telemetry, ~5 min after the runs
 ```

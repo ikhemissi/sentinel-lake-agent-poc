@@ -8,3 +8,4 @@ What to run again when a product, an SDK or a policy changes, so that the findin
 | [00](experiments/00-environment.md) step 18 | The Triage collection page or its tools change | In VS Code: `FetchAdvancedHuntingTablesOverview`, then `SecurityIncident \| take 1` | 2026-12-10 |
 | [00](experiments/00-environment.md) step 19 | The Triage collection page or its tools change | `src/00_send_lake_probe.py`, wait 2 hours, query `LakeProbe_CL` through Triage | pending |
 | [00](experiments/00-environment.md) step 17 | The Sentinel Platform Services app gets app roles | `az ad sp show --id 4500ebfb-89b6-4b14-a480-7f749797bfcd --query appRoles` | 2026-12-10 |
+| [04](experiments/04-benchmark.md) | The model, its price, the agent's tools or instructions change | `PYTHONPATH=src uv run python eval/run_benchmark.py`, wait 5 min, `eval/build_report.py <stamp>` | 2026-12-11 |

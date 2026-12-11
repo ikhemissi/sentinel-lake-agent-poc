@@ -39,8 +39,8 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
 
 - **The lake can be read app-only**, through Microsoft Graph advanced hunting with `ThreatHunting.Read.All`. Lake-only rows
   came back about 90 minutes after ingestion, as documented for new tables ([G5](../../GOTCHAS.md)).
-- **The Triage MCP collection reads the lake tier** too, with a delegated token. This matches [what's new](https://learn.microsoft.com/azure/sentinel/whats-new).
-- **The Log Analytics query API doesn't return lake-only rows** (0 rows for the same query): the Analytics and lake
+- **The Triage MCP collection reads the lake tier** too, with a delegated token, as the
+  [what's new](https://learn.microsoft.com/azure/sentinel/whats-new) page describes for tenants onboarded after September 2026.
   paths are cleanly separated, which is what the tier router relies on.
 - **The Foundry agent identity can hold the Graph application permission and use it**: the deployed hosted agent read the
   lake-only rows with its own identity, through its tier router (ADR-0002 B13 answered).

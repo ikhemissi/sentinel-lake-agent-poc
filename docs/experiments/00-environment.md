@@ -57,9 +57,7 @@ Sentinel and are not mixed with the security data the agent reads.
 16. **Why (documented):** the "what's new" page says customers onboarding after 23 September 2026 follow the integrated guidance, which includes
     *"Use Sentinel MCP triage collection to query data … Use the list advanced hunting tables tool to return a list of all available tables in the
     built-in data lake. Use the run hunting query tool to query the built-in lake tier."* Customers onboarded to the data lake before that date
-    keep the earlier documentation ([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)). A public question reports the same
-    `TenantNotFound` from the Data Exploration endpoint for a workspace created in November 2026
-    ([Microsoft Q&A](https://learn.microsoft.com/answers/questions/6081868/microsoft-sentinel-data-exploration-mcp-returns-te)).
+    keep the earlier documentation ([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)).
 17. Triage collection (`https://sentinel.microsoft.com/mcp/triage`), Azure CLI user token: **HTTP 401 "Failed to authenticate the request token"**,
     not `TenantNotFound`. Its protected-resource metadata (`/.well-known/oauth-protected-resource/mcp/triage`) lists the scope
     `4500ebfb-89b6-4b14-a480-7f749797bfcd/.default`. The CLI token has that audience but `scp: default`. The resource app (*Sentinel Platform
@@ -84,8 +82,8 @@ Steps 1 to 20 done. **Sentinel is ready:** the lake tier is on and the MCP Triag
 flow) is not recognised by the lake KQL API or the Sentinel MCP server about two hours later. Both answer 404 `TenantNotFound`. It is not a provisioning delay (still
 404 about 20 hours later, step 15). The documentation explains it (step 16): with the integrated onboarding, the lake is queried through the MCP **Triage** collection, not the Data Exploration collection or the lake KQL API. Next: test the Triage tools with a client that is allowed to request `SentinelPlatform.DelegatedAccess` (VS Code).
 
-The documentation says the data lake no longer needs a separate onboarding since September 2026: onboarding Sentinel and
-connecting the workspace to the Defender portal is enough, and the lake tier is turned on per table in Table management
-([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)). In this tenant, on 2026-12-09, the connected
-workspace alone did not provision the lake (step 7), and the Defender portal does not offer the separate data lake setup. The lake is turned on by the **first retention change in the Defender portal's Tables page** (step 11), with a confirmation prompt about the billing switch.
+Since September 2026, onboarding Sentinel and connecting the workspace to the Defender portal is enough, and the lake
+tier is turned on per table in Table management ([what's new](https://learn.microsoft.com/azure/sentinel/whats-new)).
+In this tenant, on 2026-12-09, the lake was turned on by the **first retention change in the Defender portal's Tables
+page** (step 11), with a confirmation prompt about the billing switch.
 Experiment 01 checks first whether the MCP tools work with the built-in lake tier.

@@ -1,0 +1,48 @@
+{
+  "table": "DnsEvents",
+  "source": "https://learn.microsoft.com/azure/azure-monitor/reference/tables/dnsevents",
+  "page_date": "2026-07-27",
+  "retrieved": "2026-12-11",
+  "columns": [
+    "_BilledSize",
+    "ClientIP",
+    "Computer",
+    "Confidence",
+    "Description",
+    "EventId",
+    "IndicatorThreatType",
+    "IPAddresses",
+    "_IsBillable",
+    "MaliciousIP",
+    "Message",
+    "Name",
+    "QueryType",
+    "RemoteIPCountry",
+    "RemoteIPLatitude",
+    "RemoteIPLongitude",
+    "_ResourceId",
+    "Result",
+    "ResultCode",
+    "Severity",
+    "SourceSystem",
+    "_SubscriptionId",
+    "SubType",
+    "TaskCategory",
+    "TimeGenerated",
+    "Type"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "Computer"
+    ],
+    "ip": [
+      "ClientIP",
+      "IPAddresses",
+      "MaliciousIP"
+    ],
+    "user": [],
+    "domain": [
+      "Name"
+    ]
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "table": "Syslog",
+  "source": "https://learn.microsoft.com/azure/azure-monitor/reference/tables/syslog",
+  "page_date": "2026-07-27",
+  "retrieved": "2026-12-11",
+  "columns": [
+    "_BilledSize",
+    "CollectorHostName",
+    "Computer",
+    "EventTime",
+    "Facility",
+    "HostIP",
+    "HostName",
+    "_IsBillable",
+    "ProcessID",
+    "ProcessName",
+    "_ResourceId",
+    "SeverityLevel",
+    "SourceSystem",
+    "_SubscriptionId",
+    "SyslogMessage",
+    "TimeGenerated",
+    "Type"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "CollectorHostName",
+      "Computer",
+      "HostName"
+    ],
+    "ip": [
+      "HostIP"
+    ],
+    "user": [],
+    "domain": []
+  }
+}

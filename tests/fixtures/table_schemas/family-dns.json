@@ -1,0 +1,30 @@
+{
+  "table": "dns family (InfobloxDns_CL)",
+  "source": "infra/security-sources.json, family dns",
+  "page_date": null,
+  "retrieved": "2026-12-11",
+  "columns": [
+    "TimeGenerated",
+    "ScenarioId",
+    "Vendor",
+    "SrcIP",
+    "SrcHostName",
+    "QueryName",
+    "QueryType",
+    "ResponseCode",
+    "ResponseIP"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "SrcHostName"
+    ],
+    "ip": [
+      "SrcIP",
+      "ResponseIP"
+    ],
+    "user": [],
+    "domain": [
+      "QueryName"
+    ]
+  }
+}

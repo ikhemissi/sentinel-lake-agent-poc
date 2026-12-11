@@ -1,0 +1,77 @@
+{
+  "table": "DeviceNetworkEvents",
+  "source": "https://learn.microsoft.com/azure/azure-monitor/reference/tables/devicenetworkevents",
+  "page_date": "2026-07-27",
+  "retrieved": "2026-12-11",
+  "columns": [
+    "ActionType",
+    "AdditionalFields",
+    "AppGuardContainerId",
+    "_BilledSize",
+    "DeviceId",
+    "DeviceName",
+    "InitiatingProcessAccountDomain",
+    "InitiatingProcessAccountName",
+    "InitiatingProcessAccountObjectId",
+    "InitiatingProcessAccountSid",
+    "InitiatingProcessAccountUpn",
+    "InitiatingProcessCommandLine",
+    "InitiatingProcessCreationTime",
+    "InitiatingProcessFileName",
+    "InitiatingProcessFileSize",
+    "InitiatingProcessFolderPath",
+    "InitiatingProcessId",
+    "InitiatingProcessIntegrityLevel",
+    "InitiatingProcessMD5",
+    "InitiatingProcessParentCreationTime",
+    "InitiatingProcessParentFileName",
+    "InitiatingProcessParentId",
+    "InitiatingProcessRemoteSessionDeviceName",
+    "InitiatingProcessRemoteSessionIP",
+    "InitiatingProcessSessionId",
+    "InitiatingProcessSHA1",
+    "InitiatingProcessSHA256",
+    "InitiatingProcessTokenElevation",
+    "InitiatingProcessUniqueId",
+    "InitiatingProcessVersionInfoCompanyName",
+    "InitiatingProcessVersionInfoFileDescription",
+    "InitiatingProcessVersionInfoInternalFileName",
+    "InitiatingProcessVersionInfoOriginalFileName",
+    "InitiatingProcessVersionInfoProductName",
+    "InitiatingProcessVersionInfoProductVersion",
+    "_IsBillable",
+    "IsInitiatingProcessRemoteSession",
+    "LocalIP",
+    "LocalIPType",
+    "LocalPort",
+    "MachineGroup",
+    "Protocol",
+    "RemoteIP",
+    "RemoteIPType",
+    "RemotePort",
+    "RemoteUrl",
+    "ReportId",
+    "SourceSystem",
+    "TenantId",
+    "TimeGenerated",
+    "Type"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "DeviceName",
+      "InitiatingProcessRemoteSessionDeviceName"
+    ],
+    "ip": [
+      "InitiatingProcessRemoteSessionIP",
+      "LocalIP",
+      "RemoteIP"
+    ],
+    "user": [
+      "InitiatingProcessAccountName",
+      "InitiatingProcessAccountUpn"
+    ],
+    "domain": [
+      "RemoteUrl"
+    ]
+  }
+}

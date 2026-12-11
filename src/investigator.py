@@ -9,7 +9,7 @@ import os
 import time
 from functools import cache
 
-from agent_framework import Agent, tool
+from agent_framework import Agent, FunctionInvocationConfiguration, tool
 from agent_framework.foundry import FoundryChatClient
 from agent_framework.observability import enable_instrumentation
 from agent_framework_foundry_hosting import ResponsesHostServer
@@ -111,12 +111,21 @@ async def expand_to_lake(entity_type: str, value: str, lookback_hours: float = 2
         return json.dumps({"error": f"{type(error).__name__}: {error}"[:1000]})
 
 
+# One run made 87 tool calls and hit the model's token rate limit (experiment 04, GOTCHAS G28): bound every run.
+# When a limit is reached, the framework stops calling tools and asks the model to answer with what it has.
+RUN_LIMITS = FunctionInvocationConfiguration(max_function_calls=30, max_duration_seconds=300)
+# The OpenAI SDK retries 429s twice by default, honouring Retry-After; a 50k tokens-per-minute deployment needs more.
+MODEL_MAX_RETRIES = 6
+
+
 def create_agent() -> Agent:
     model = FoundryChatClient(
         project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
         model=os.environ["FOUNDRY_MODEL"],
         credential=credential(),
+        function_invocation_configuration=RUN_LIMITS,
     )
+    model.client = model.client.with_options(max_retries=MODEL_MAX_RETRIES)
     return Agent(
         client=model,
         name="sentinel-investigator",

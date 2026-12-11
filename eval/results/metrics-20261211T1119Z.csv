@@ -1,0 +1,4 @@
+question_id,run,trace_id,status,seconds,model_calls,input_tokens,cached_input_tokens,output_tokens,model_seconds,analytics_queries,analytics_seconds,lake_queries,lake_seconds,rows,bytes_returned,model_cost_usd,lake_cost_bound_usd
+Q5-user-activity,1,8242a17b3bcc1b9b877425c74320fb44,completed,54.8,6,14926,8072,2603,31.629,9,3.1956048230000036,2,10.085024884000003,2,9536,0.0024811440000000002,1.25e-05
+Q5-user-activity,2,f456da8f957edde8feb7679a5b330c10,completed,134.7,7,76720,43603,3569,45.555,12,5.114363103999992,27,143.40998240300004,218,126515,0.006638676,0.00016875
+Q5-user-activity,3,6e69563f9c4b5c84af9bcfad391da24e,completed,46.5,5,10975,5025,2539,30.862,11,3.5083158539999917,2,6.892996870000001,2,3523,0.0022976999999999997,1.25e-05

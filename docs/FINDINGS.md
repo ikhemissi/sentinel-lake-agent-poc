@@ -36,4 +36,5 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 - Test data can't be backdated more than 2 days (G24): history beyond the Analytics retention is shown only in unit tests.
 - Synthetic data uses reserved names (`.invalid`, `203.0.113.x`); the agent rightly hedges on them. Plausible fictitious names would make the demo stronger.
 - Lake query cost was only bounded (test data ~1 MB): measure GB analyzed per query on customer volumes.
-- One run in 18 hit the model's token rate limit after 87 tool queries: cap tool calls per run and back off on 429s.
+- One run in 18 hit the model's token rate limit after 87 tool queries; capping tool calls (30) and run time (300 s) and retrying 429s fixed it.
+- Answer quality wasn't evaluated: one question missed an Analytics-tier fact in all 3 runs. Add an evaluation with expected facts per question.

@@ -1,0 +1,4 @@
+question_id,run,trace_id,started_utc,status,seconds,endpoint_input_tokens,endpoint_cached_input_tokens,endpoint_output_tokens,answer_characters
+Q5-user-activity,1,8242a17b3bcc1b9b877425c74320fb44,2026-12-11T11:19:16Z,completed,54.8,35783,14715,6769,552
+Q5-user-activity,2,f456da8f957edde8feb7679a5b330c10,2026-12-11T11:20:10Z,completed,134.7,145270,62028,10940,1171
+Q5-user-activity,3,6e69563f9c4b5c84af9bcfad391da24e,2026-12-11T11:22:23Z,completed,46.5,22831,6806,6233,614

@@ -44,8 +44,23 @@ Median (min–max) over 3 runs ([REPORT](../../eval/results/REPORT-20261211T1003
   0.95M for the completed runs). The Foundry account's `InputTokens` metric for the same window, 1,056,484, equals the
   spans' total including the failed run exactly: **the spans are what the model counted**; costs above use them.
 
+## Fix and rerun (2026-12-11, 11:19 UTC)
+
+The agent now bounds every run: at most **30 tool calls** and **300 s** of tool loop (Agent Framework
+`max_function_calls`, `max_duration_seconds`; when reached, the model must answer with what it has), and the model
+client retries a rate-limited call **6 times** instead of the SDK's default 2, honouring `Retry-After`
+([investigator.py](../../src/investigator.py)).
+
+Q5 rerun 3 times ([REPORT](../../eval/results/REPORT-20261211T1119Z.md)): **3 of 3 completed**, median **55 s** (46–135),
+2 lake queries (2–27), 14,926 input tokens, **$0.0025** (before: 172 s, 29 lake queries, $0.0074, 1 failure in 3).
+
+**Answer quality gap:** all three runs found the Cisco ISE 802.1X login (lake) but **missed the Windows logon** (event
+4624 for `j.doe` in `WindowsSecurityEvents_CL`, Analytics tier). `expand_to_lake` covers only lake-only tables, and the
+model didn't search the Analytics tables for the user. A quality evaluation (expected facts per question) would catch
+this; the benchmark measures cost and latency only.
+
 ## Conclusion
 
-An investigation costs cents in model tokens at list price; its time is mostly lake queries, then model turns. To make
-it predictable for a customer: cap tool calls per run, back off on the model's rate limit, keep the count-first lake
-expansion, and measure GB analyzed per lake query on their data volumes.
+An investigation costs cents in model tokens at list price; its time is mostly lake queries, then model turns. Bounding
+each run (30 tool calls, 300 s) and retrying the model's rate limit made Q5 reliable and three times faster. Still to do
+for a customer: measure GB analyzed per lake query on their volumes, and add a quality evaluation with expected facts.

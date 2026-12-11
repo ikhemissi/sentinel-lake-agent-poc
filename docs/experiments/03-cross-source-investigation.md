@@ -48,6 +48,20 @@ Direct check of the expansion's count query (test app, app-only): **19 lake-only
 - Gotcha found on the way: an `azd deploy` moved to the background fails with `AzureCLICredential: signal: killed`; run
   it in the foreground.
 
+## Telemetry (2026-12-11)
+
+Runs 1 to 4 left no agent, model, tool or `sentinel.query` spans in Application Insights: only the platform's HTTP
+calls and the logs arrived. Cause: `configure_azure_monitor` (azure-monitor-opentelemetry 1.8.11) defaults to a
+**rate-limited sampler**. A local reproduction with an in-memory recorder showed every span produced and sampled
+under ratio 1.0. Fix: `sampling_ratio=1.0` ([investigator.py](../../src/investigator.py)). Tried first: letting the
+hosting library configure telemetry itself; its exporter then sent without a token (401 *Unauthorized*, Entra-only
+Application Insights) although `APPLICATIONINSIGHTS_AUTH_MODE=entra` was set, so that path was dropped.
+
+After the fix (trace `bc4fe3965c74c966d3e08fb6b1e460ae`, one `expand_to_lake` for the host): `invoke_agent`, 2 `chat`,
+`execute_tool expand_to_lake`, 6 `sentinel.query` (count query 5.8 s, then 5 detail queries of 3.1 to 5.6 s, all
+`lake_only_source`) and 6 Graph `runHuntingQuery` calls. Model spans carry token counts (`gen_ai.usage.*`); no message
+content is recorded.
+
 ## Conclusion
 
 The agent can investigate across Analytics and lake-only sources with its own identity, and the code decides where

@@ -127,11 +127,16 @@ def create_agent() -> Agent:
 
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
-    # Application Insights accepts only Entra-authenticated telemetry: the agent identity has the publisher role.
+    # Application Insights accepts only Entra-authenticated telemetry: export with the agent identity. Keep every trace:
+    # the default rate-limited sampler dropped the agent, model and tool spans (experiment 03, GOTCHAS G26).
     configure_azure_monitor(
-        connection_string=os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"], credential=credential()
+        connection_string=os.environ["APPLICATIONINSIGHTS_CONNECTION_STRING"],
+        credential=credential(),
+        sampling_ratio=1.0,
     )
+    # Spans for the agent, its model calls and tool calls, without message content (prompts hold security evidence).
     enable_instrumentation(enable_sensitive_data=False)
+    # Telemetry is configured above: the hosting server must not configure a second exporter.
     server = ResponsesHostServer(create_agent, configure_observability=None)
     server.run()
 

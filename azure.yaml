@@ -50,14 +50,21 @@ services:
   foundry-project:
     host: azure.ai.project
     endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
-  # The Sentinel investigation agent: a hosted agent (src/investigator.py), deployed as code with its own identity.
+  # The Sentinel investigation tools as an MCP server (infra/mcp-server.tf, src/mcp_server.py started by src/host.json):
+  # the same src/ folder as the agent, so both run the same sentinel_agent code.
+  sentinel-mcp-server:
+    host: function
+    project: ./src
+    language: python
+  # The Sentinel investigation agent: a hosted agent (src/investigator.py), deployed as code with its own identity; its
+  # tools are those of sentinel-mcp-server, called with its own tokens.
   sentinel-investigator:
     host: azure.ai.agent
     project: ./src
     language: python
     kind: hosted
     name: sentinel-investigator
-    description: Investigates Microsoft Sentinel incidents; Analytics tier first, data lake when needed, with its own identity.
+    description: Investigates Microsoft Sentinel incidents through the Sentinel MCP server; Analytics tier first, data lake when needed, with its own identity.
     uses:
       - foundry-project
     codeConfiguration:
@@ -70,8 +77,8 @@ services:
     env:
       FOUNDRY_PROJECT_ENDPOINT: ${FOUNDRY_PROJECT_ENDPOINT}
       FOUNDRY_MODEL: ${FOUNDRY_MODEL_DEPLOYMENT_NAME}
-      SENTINEL_WORKSPACE_ID: ${SENTINEL_WORKSPACE_ID}
-      SENTINEL_WORKSPACE_CUSTOMER_ID: ${SENTINEL_WORKSPACE_CUSTOMER_ID}
+      MCP_SERVER_URL: ${MCP_SERVER_URL}
+      MCP_SERVER_AUDIENCE: ${MCP_SERVER_AUDIENCE}
       APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING}
       OTEL_SERVICE_NAME: sentinel-investigator
     container:

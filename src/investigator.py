@@ -1,26 +1,20 @@
-"""The Sentinel investigation agent as a Foundry hosted agent: the thin adapter between Microsoft Agent Framework and the
-framework-free tools of sentinel_agent (ADR-0004). Every call uses the agent's own identity (ADR-0002): the model in
-Foundry, the Analytics tier through the Log Analytics query API, the lake through Graph advanced hunting (ADR-0001)."""
+"""The Sentinel investigation agent as a Foundry hosted agent (Microsoft Agent Framework). Its tools are those of the
+Sentinel MCP server (ADR-0005, src/mcp_server.py), called with the agent's own identity (ADR-0002): the agent sends its
+own Azure Resource Manager, Log Analytics and Graph tokens with each call, and the server queries the Analytics tier or
+the lake (ADR-0001) with them. The model is called in Foundry with the same identity."""
 
-import asyncio
-import json
 import logging
 import os
-import time
 from functools import cache
 
-from agent_framework import Agent, FunctionInvocationConfiguration, tool
+from agent_framework import Agent, FunctionInvocationConfiguration, MCPStreamableHTTPTool
 from agent_framework.foundry import FoundryChatClient
 from agent_framework.observability import enable_instrumentation
 from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 from azure.monitor.opentelemetry import configure_azure_monitor
 
-from sentinel_agent.investigation import InvestigationTools
-from sentinel_agent.query import Tier
-from sentinel_agent.query_tools import AnalyticsTool, LakeHuntingTool
-from sentinel_agent.table_catalog import load_catalog
-from sentinel_agent.tier_router import TierRouter
+from sentinel_agent.pass_through import TOKEN_HEADERS
 
 INSTRUCTIONS = """You are a security analyst's assistant investigating Microsoft Sentinel incidents.
 - Start from the incident: query SecurityIncident (and SecurityAlert for its alerts), then the events behind it.
@@ -33,7 +27,6 @@ INSTRUCTIONS = """You are a security analyst's assistant investigating Microsoft
 - Keep queries small: project the columns you need, use take or summarize.
 - In your answer, say for each piece of evidence which tier it came from. Quote scripts and command lines exactly.
 - If a query fails or returns nothing, say so; never invent evidence."""
-logger = logging.getLogger("sentinel_investigator")
 
 
 @cache
@@ -45,70 +38,24 @@ def get_token(scope: str) -> str:
     return credential().get_token(scope).token
 
 
-# The table catalogue is reloaded after this delay, so new tables and tier changes reach a running container.
-CATALOG_REFRESH_SECONDS = 600
-_tools: InvestigationTools | None = None
-_tools_built_at = 0.0
+def mcp_server_headers(_run_arguments: dict) -> dict[str, str]:
+    """A token for the MCP server, and the agent's own tokens for the server to pass on. The credential caches tokens,
+    so the headers change only when a token is renewed: then the tool reconnects with the new set."""
+    headers = {"Authorization": f"Bearer {get_token(os.environ['MCP_SERVER_AUDIENCE'] + '/.default')}"}
+    for scope, header in TOKEN_HEADERS.items():
+        headers[header] = get_token(scope)
+    return headers
 
 
-def investigation_tools() -> InvestigationTools:
-    """Built on the first request, not at start-up (the agent identity gets its roles after deployment), and rebuilt
-    every CATALOG_REFRESH_SECONDS."""
-    global _tools, _tools_built_at
-    if _tools is None or time.monotonic() - _tools_built_at > CATALOG_REFRESH_SECONDS:
-        _tools = build_investigation_tools()
-        _tools_built_at = time.monotonic()
-    return _tools
-
-
-def build_investigation_tools() -> InvestigationTools:
-    customer_id = os.environ["SENTINEL_WORKSPACE_CUSTOMER_ID"]
-    catalog = load_catalog(os.environ["SENTINEL_WORKSPACE_ID"], get_token)
-    return InvestigationTools(
-        catalog,
-        TierRouter(catalog),
-        {Tier.ANALYTICS: AnalyticsTool(customer_id, get_token), Tier.LAKE: LakeHuntingTool(customer_id, get_token)},
+def sentinel_tools() -> MCPStreamableHTTPTool:
+    return MCPStreamableHTTPTool(
+        name="sentinel",
+        url=os.environ["MCP_SERVER_URL"],
+        header_provider=mcp_server_headers,
+        load_prompts=False,
+        # A lake expansion runs several lake queries in a row; the default (30 s) is shorter than one slow query.
+        request_timeout=300,
     )
-
-
-@tool(name="list_tables", description="List Sentinel tables whose name contains a text, with their tier and retention.")
-async def list_tables(name_contains: str = "") -> str:
-    tables = await asyncio.to_thread(lambda: investigation_tools().list_tables(name_contains))
-    return json.dumps(tables)
-
-
-@tool(
-    name="run_query",
-    description="Run a KQL query on one Sentinel table over the last lookback_hours. The tool picks the tier "
-    "(Analytics first, data lake when needed) and returns the rows with the tier and the reason.",
-)
-async def run_query(table: str, kql: str, lookback_hours: float = 24, purpose: str = "") -> str:
-    """table: the table the query reads; kql: the query; lookback_hours: the time range; purpose: why you need it."""
-    # The tools use blocking HTTP calls: run them off the server's event loop.
-    try:
-        answer = await asyncio.to_thread(investigation_tools().run_query, table, kql, lookback_hours, purpose)
-        return json.dumps(answer, default=str)
-    except Exception as error:  # The model must see the failure to say so, instead of the run failing.
-        logger.exception("run_query failed")
-        return json.dumps({"error": f"{type(error).__name__}: {error}"[:1000]})
-
-
-@tool(
-    name="expand_to_lake",
-    description="Search every lake-only table (network, DNS, authentication, syslog, ...) for one host, ip, user or "
-    "domain over the last lookback_hours: hits per table, then the latest rows of the tables with hits.",
-)
-async def expand_to_lake(entity_type: str, value: str, lookback_hours: float = 24, reason: str = "") -> str:
-    """entity_type: host, ip, user or domain; value: the name or address; reason: why the Analytics evidence isn't
-    enough."""
-    try:
-        answer = await asyncio.to_thread(
-            investigation_tools().expand_to_lake, entity_type, value, lookback_hours, reason
-        )
-        return json.dumps(answer, default=str)
-    except Exception as error:  # The model must see the failure to say so, instead of the run failing.
-        logger.exception("expand_to_lake failed")
-        return json.dumps({"error": f"{type(error).__name__}: {error}"[:1000]})
 
 
 # One run made 87 tool calls and hit the model's token rate limit (experiment 04, GOTCHAS G28): bound every run.
@@ -130,7 +77,7 @@ def create_agent() -> Agent:
         client=model,
         name="sentinel-investigator",
         instructions=INSTRUCTIONS,
-        tools=[list_tables, run_query, expand_to_lake],
+        tools=[sentinel_tools()],
     )
 
 

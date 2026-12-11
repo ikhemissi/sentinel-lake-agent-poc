@@ -1,5 +1,6 @@
 agent-framework-core==1.27.0
 agent-framework-foundry==2.0.0
-agent-framework-foundry-hosting==1.0.0b261015
+agent-framework-foundry-hosting==1.0.0b261208
 azure-identity==1.27.1
 azure-monitor-opentelemetry==1.8.11
+mcp==2.3.0

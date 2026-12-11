@@ -15,7 +15,9 @@
   "modules": [
     "monitoring",
     "key-vault",
-    "foundry-project"
+    "foundry-project",
+    "storage-account",
+    "function-app-flex"
   ],
   "answers": {
     "project_name": "sentinel-lake-agent-poc",

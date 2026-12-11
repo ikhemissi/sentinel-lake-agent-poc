@@ -6,9 +6,10 @@ requires-python = ">=3.13"
 dependencies = [
     "agent-framework-core==1.27.0",
     "agent-framework-foundry==2.0.0",
-    "agent-framework-foundry-hosting==1.0.0b261015",
+    "agent-framework-foundry-hosting==1.0.0b261208",
     "azure-identity>=1.27.0",
     "azure-monitor-opentelemetry==1.8.11",
+    "mcp==2.3.0",
     "openai>=3.42.0",
     "python-dotenv>=1.2.1",
 ]

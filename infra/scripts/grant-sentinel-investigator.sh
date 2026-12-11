@@ -2,9 +2,11 @@
 # azd postdeploy hook of the sentinel-investigator service: the hosted agent's identity exists only once the agent is
 # deployed, so its roles are given here (ADR-0002): read the SIEM workspace (Analytics tier and table catalogue), call
 # the Foundry model, publish telemetry, and the Graph application permission ThreatHunting.Read.All for the lake
-# (needs Global Administrator or Privileged Role Administrator). Idempotent.
+# (needs Global Administrator or Privileged Role Administrator). Also lets the agent call the MCP server (ADR-0005): its
+# app role, and its client id in the server's allowed applications (also saved for the next provision). Idempotent.
 set -euo pipefail
 : "${FOUNDRY_PROJECT_ENDPOINT:?}" "${FOUNDRY_ACCOUNT_ID:?}" "${SENTINEL_WORKSPACE_ID:?}" "${APPLICATION_INSIGHTS_ID:?}"
+: "${MCP_SERVER_PRINCIPAL_ID:?}" "${MCP_SERVER_APP_ROLE_ID:?}" "${MCP_SERVER_AUTH_SETTINGS_ID:?}"
 
 agent_name="sentinel-investigator"
 graph_app_id="00000003-0000-0000-c000-000000000000"
@@ -37,3 +39,29 @@ elif az rest --method post --url "https://graph.microsoft.com/v1.0/servicePrinci
 else
   echo "WARNING: $agent_name: ThreatHunting.Read.All could not be granted (see ADR-0002 B13)" >&2
 fi
+
+# The MCP server issues tokens only to principals assigned its app role (infra/mcp-server.tf).
+role_assigned="$(az rest --method get --url "https://graph.microsoft.com/v1.0/servicePrincipals/$principal/appRoleAssignments" \
+  --query "length(value[?appRoleId=='$MCP_SERVER_APP_ROLE_ID'])" --output tsv)"
+if [[ "$role_assigned" == "0" ]]; then
+  az rest --method post --url "https://graph.microsoft.com/v1.0/servicePrincipals/$MCP_SERVER_PRINCIPAL_ID/appRoleAssignedTo" \
+    --body "{\"principalId\":\"$principal\",\"resourceId\":\"$MCP_SERVER_PRINCIPAL_ID\",\"appRoleId\":\"$MCP_SERVER_APP_ROLE_ID\"}" \
+    --output none
+fi
+echo "$agent_name: MCP server app role assigned"
+
+# Easy Auth accepts tokens only from the listed client applications; an agent identity's client id is its object id.
+# Terraform reads the list from MCP_SERVER_CALLER_CLIENT_IDS on the next provision; until then, add it to the live config.
+azd env set MCP_SERVER_CALLER_CLIENT_IDS "$principal"
+auth_settings_url="https://management.azure.com${MCP_SERVER_AUTH_SETTINGS_ID}?api-version=2024-04-01"
+az rest --method get --url "$auth_settings_url" --output json | python3 -c '
+import json, sys
+settings = json.load(sys.stdin)
+policy = settings["properties"]["identityProviders"]["azureActiveDirectory"]["validation"]["defaultAuthorizationPolicy"]
+if sys.argv[1] not in policy["allowedApplications"]:
+    policy["allowedApplications"].append(sys.argv[1])
+json.dump({"properties": settings["properties"]}, open("/tmp/mcp-server-auth-settings.json", "w"))
+' "$principal"
+az rest --method put --url "$auth_settings_url" --body @/tmp/mcp-server-auth-settings.json --output none
+rm -f /tmp/mcp-server-auth-settings.json
+echo "$agent_name: allowed to call the MCP server"

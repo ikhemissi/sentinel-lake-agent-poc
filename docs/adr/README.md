@@ -10,3 +10,4 @@ supersedes it. Every product assumption is marked **confirmed** (stated in curre
 | [0002](ADR-0002-authentication.md) | App-only: the hosted agent's own Entra agent identity (Agent ID) for every call; no user token, no secret. Revised 2026-12-10: lake through Graph `ThreatHunting.Read.All`; the Sentinel MCP app has no app roles | proposed |
 | [0003](ADR-0003-tier-routing.md) | A deterministic tier router in code decides Analytics or lake, logs why, and is unit-tested | proposed |
 | [0004](ADR-0004-agent-framework.md) | Microsoft Agent Framework (Python) as a Foundry hosted agent, behind a thin adapter | proposed |
+| [0005](ADR-0005-mcp-server.md) | The Sentinel tools behind our own MCP server (official MCP Python SDK on Azure Functions Flex Consumption, Easy Auth); the agent passes its own tokens, the server holds no Sentinel permission | proposed |

@@ -1,0 +1,8 @@
+[
+  {"id": "Q1-reference", "kind": "analytics + lake", "text": "Investigate the incident XYZ001 and show me the script which was used to trigger it"},
+  {"id": "Q2-open-incidents", "kind": "analytics", "text": "List the open high-severity incidents of the last 7 days with their host and user."},
+  {"id": "Q3-host-processes", "kind": "analytics", "text": "Which processes ran on host fin-ws-042 in the last 3 days? Give the command lines."},
+  {"id": "Q4-destination", "kind": "lake", "text": "Did host fin-ws-042 resolve or connect to updates.example.invalid in the last 3 days? When, and how much data was transferred?"},
+  {"id": "Q5-user-activity", "kind": "lake expansion", "text": "Across all sources, what did user j.doe authenticate to or log on to in the last 3 days?"},
+  {"id": "Q6-cross-source", "kind": "analytics + lake expansion", "text": "Investigate incident XYZ001 end to end for host fin-ws-042 and user j.doe: how did it start, did the script reach the internet and download anything, and is the host still communicating with that destination? Check every relevant source, including network, DNS, email and security tool logs, and say which tier each piece of evidence came from."}
+]

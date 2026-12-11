@@ -1,0 +1,18 @@
+{
+  "source": "Azure Retail Prices API (https://prices.azure.com/api/retail/prices), public list prices, region francecentral, read on 2026-12-11. Customer discounts are not applied.",
+  "currency": "USD",
+  "model": {
+    "name": "gpt-6-luna, Data Zone Standard, short context",
+    "meters": "6-luna ShortCo Inp Std DZ / Cd Inp Std DZ / Opt Std DZ (effective 2026-09-01)",
+    "input_per_million_tokens": 0.12,
+    "cached_input_per_million_tokens": 0.012,
+    "output_per_million_tokens": 0.60
+  },
+  "lake_query": {
+    "meter": "Sentinel, Data lake query Data Analyzed (effective 2025-10-01)",
+    "per_gb_analyzed": 0.00625
+  },
+  "analytics_query": {
+    "note": "No per-query charge for the Analytics tier: it is paid at ingestion."
+  }
+}

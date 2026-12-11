@@ -9,3 +9,4 @@ Numbered in the order they run; never renumbered. Copy [TEMPLATE.md](TEMPLATE.md
 | 02 | [The reference question, end to end](02-reference-question.md) | Q1.2, Q1.3 | Correct answer in 53 s: incident and process events from Analytics, script from the lake, agent identity only |
 | 03 | [Cross-source investigation with lake-only sources](03-cross-source-investigation.md) | Q1.2, Q1.3 | Full story across 8 sources with `expand_to_lake` (216 s); open issue: Analytics tables routed to the lake |
 | 04 | [Cost and latency benchmark](04-benchmark.md) | Q1.3 | 6 questions × 3 runs: $0.001–0.014 model cost per investigation (list price), 17 s to 4 min, lake queries dominate latency; 1 run hit the model rate limit |
+| 05 | [The Sentinel tools behind our own MCP server](05-mcp-server.md) | Q2.1 | Agent answers through an MCP server on Azure Functions with its own tokens; 18/18 benchmark runs, one trace per run; about 60 ms per call when warm, 8–11 s on Flex cold starts |

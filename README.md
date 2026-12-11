@@ -1,6 +1,6 @@
 # Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents across the Sentinel Analytics tier and data lake
 
-![Architecture: a Foundry hosted agent with its own identity queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
+![Architecture: a Foundry hosted agent with its own identity calls our MCP server on Azure Functions with its own tokens; the server queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
 
 **The question.** Can an AI agent hosted in Microsoft Foundry investigate Microsoft Sentinel incidents on its own
 identity, looking at recent, fast data first and at cheaper long-term data only when it needs to, and what does each
@@ -9,9 +9,11 @@ investigation cost and take?
 **The answer.** Yes. The agent investigates with its own identity (no user sign-in, no secret), for **$0.001 to $0.014
 of model tokens** per investigation, in **17 seconds to 4 minutes**. For the long-term data it uses the **Microsoft
 Graph advanced hunting API**: the Sentinel MCP server, the standard way to connect AI tools to Sentinel, accepts only
-tools acting for a signed-in user. Details and evidence: [FINDINGS](docs/FINDINGS.md).
+tools acting for a signed-in user. The agent's tools now run in **our own MCP server** on Azure Functions, which the
+agent calls with its own tokens. Details and evidence: [FINDINGS](docs/FINDINGS.md).
 
-**Status:** answered, 2026-12-11; the environment is still deployed for demos. Original question, word for word, in
+**Status:** phase 1 answered (2026-12-11). Phase 2 in progress: our own MCP server done; answer quality, measured
+lake query cost, concurrency and network isolation next. The environment is still deployed for demos. Original question, word for word, in
 [QUESTIONS](docs/QUESTIONS.md).
 
 ## Sentinel in two minutes
@@ -36,13 +38,17 @@ tools acting for a signed-in user. Details and evidence: [FINDINGS](docs/FINDING
 | Analytics | Incidents, alerts, process events, email, Windows events | ~0.5 s per query; no per-query charge | [Log Analytics query API](https://learn.microsoft.com/azure/azure-monitor/logs/api/overview) | *Log Analytics Reader* on the workspace |
 | Data lake | Firewall, DNS, network access, syslog sources, script archive (20 lake-only tables) and the copy of Analytics data | 3 to 10 s per query; billed per GB read | [Graph `runHuntingQuery`](https://learn.microsoft.com/graph/api/security-security-runhuntingquery) | Graph application permission `ThreatHunting.Read.All` |
 
+The agent doesn't call these APIs itself: it calls **our MCP server** (Azure Functions) and sends its own tokens with
+each call, so the queries above still run as the agent identity, with its roles; the server holds no Sentinel
+permission ([experiment 05](docs/experiments/05-mcp-server.md), [ADR-0005](docs/adr/ADR-0005-mcp-server.md)).
+
 Why not the Sentinel MCP server: in this tenant its *Triage* tools read both tiers but answered 401 to the agent's own
 identity, so they suit assistants acting for a signed-in analyst (they work, for example, from VS Code). Its *Data
 exploration* tools serve tenants onboarded to the data lake before September 2026 ([experiment 01](docs/experiments/01-app-only-lake-access.md)).
 
 ## How the agent decides where to look
 
-The model decides **what** to look for; code decides **where**, and logs why. Two mechanisms
+The model decides **what** to look for; code in the MCP server decides **where**, and logs why. Two mechanisms
 ([ADR-0003](docs/adr/ADR-0003-tier-routing.md)):
 
 1. **Same table, older data: the router.** Each query names a table and a time range. A lake-only table goes to the
@@ -66,20 +72,27 @@ Every query is traced in Application Insights with its tier, reason, rows, bytes
 ```mermaid
 sequenceDiagram
     participant A as Analyst
-    participant G as Agent (model + tools)
+    participant G as Agent (model)
+    participant S as Our MCP server<br/>(router, expand_to_lake)
     participant LA as Analytics tier<br/>(Log Analytics API)
     participant L as Data lake<br/>(Graph advanced hunting)
     A->>G: Investigate XYZ001, show the script
-    G->>LA: SecurityIncident, SecurityAlert
-    LA-->>G: incident, host fin-ws-042, user j.doe
-    G->>LA: process events on the host
-    LA-->>G: Word → cmd → hidden encoded PowerShell → scheduled task
-    G->>L: script archive (lake-only table)
-    L-->>G: the script's content
-    G->>L: expand_to_lake(host fin-ws-042): count in 19 tables
-    L-->>G: hits: DNS, firewall, network sessions, network access
-    G->>L: details of those tables
-    L-->>G: DNS lookup, 1.8 MB download, last contact
+    G->>S: run_query (+ the agent's tokens)
+    S->>LA: SecurityIncident, SecurityAlert
+    LA-->>S: incident, host fin-ws-042, user j.doe
+    S-->>G: rows, tier: analytics
+    G->>S: run_query: process events on the host
+    S->>LA: process events
+    LA-->>S: Word → cmd → hidden encoded PowerShell → scheduled task
+    S-->>G: rows, tier: analytics
+    G->>S: run_query: script archive
+    S->>L: lake-only table
+    L-->>S: the script's content
+    S-->>G: rows, tier: lake
+    G->>S: expand_to_lake(host fin-ws-042)
+    S->>L: count in 19 tables, then details of the 4–5 with hits
+    L-->>S: DNS lookup, 1.8 MB download, last contact
+    S-->>G: hits and rows, tier: lake
     G-->>A: timeline, script, each fact labelled with its tier
 ```
 
@@ -98,18 +111,19 @@ sequenceDiagram
 | Can the agent use the Sentinel MCP server with its own identity? | **No**: the MCP server's tools need a signed-in user (401 otherwise). The agent reads the lake with its own identity through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
 | Can "Analytics first, lake when needed" be decided in code? | **Yes**: the router and `expand_to_lake`, unit-tested and traced; the agent rebuilt XYZ001 from 8 sources, each fact from the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
 | What does it cost, how long does it take? | **$0.001–0.014 of model tokens** per investigation at public list price; **17 s** (Analytics only) **to 4 min** (many sources). Lake queries take most of the time; their cost depends on the GB read, to measure on real volumes ([04](docs/experiments/04-benchmark.md)) |
-| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 29 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
+| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 35 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
+| Can the tools sit behind our own MCP server, without giving it the permissions? | **Yes**: the agent passes its own tokens to an MCP server on Azure Functions; same routing and cost, 18/18 benchmark runs; about 60 ms per tool call when warm, 8–11 s on a cold start ([05](docs/experiments/05-mcp-server.md)) |
 
-**Not covered by this spike:** answer quality wasn't evaluated (one benchmark question missed an Analytics-tier fact
-in every run); lake query cost was bounded, not measured, on ~1 MB of synthetic data; no network isolation;
-one user at a time.
+**Phase 2, in progress** ([QUESTIONS](docs/QUESTIONS.md) Q2.2–Q2.5): answer quality graded against expected facts (one
+benchmark question missed an Analytics-tier fact in every run); lake query cost measured on the billing meter on about
+10 GB (so far bounded, on ~1 MB of synthetic data); 5 investigations at once; network isolation.
 
 ## Documents
 
 | Document | Content |
 |---|---|
 | [PRD](docs/PRD.md) | Objectives, acceptance criteria, requirements, plan |
-| [Decisions](docs/adr/README.md) | MCP or API, authentication, tier routing, agent framework |
+| [Decisions](docs/adr/README.md) | MCP or API, authentication, tier routing, agent framework, our MCP server |
 | [Gotchas](GOTCHAS.md) | Limits and quirks, with their status and source |
 | [Questions](docs/QUESTIONS.md) | What the spike must answer, the status of each question, and the blocking unknowns |
 | [Experiments](docs/experiments/README.md) | One file per experiment, numbered |
@@ -145,9 +159,12 @@ Steps:
    `src/04_load_network_sessions.py` (its network sessions, lake only) and `src/05_load_security_sources.py`
    (20 security sources with the XYZ001 trail). New lake tables take about 90 minutes
    to become queryable ([G5](GOTCHAS.md)).
-5. Deploy the agent: `azd deploy sentinel-investigator`. Its postdeploy hook grants the agent identity its roles,
-   including the Graph permission `ThreatHunting.Read.All` (needs Global Administrator or Privileged Role
-   Administrator). Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
+5. Deploy the MCP server, then the agent: `azd deploy sentinel-mcp-server`, then `azd deploy sentinel-investigator`.
+   The agent's postdeploy hook grants the agent identity its roles, including the Graph permission
+   `ThreatHunting.Read.All` (needs Global Administrator or Privileged Role Administrator), and lets it call the MCP
+   server (its app role and allowed client id). Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
+   Check the MCP server alone as the deployer: `PYTHONPATH=src uv run python src/06_smoke_mcp_server.py` (lake calls
+   answer 403 for a user token, [G23](GOTCHAS.md)).
 
 ## Environment
 
@@ -160,10 +177,11 @@ azd env set RESOURCE_TAGS "key=value,key=value"   # tags your tenant's policies 
 azd hooks run preprovision                        # remote state backend: once before the first preview
 azd provision --preview                           # read the plan
 azd extension install azure.ai.agents azure.ai.projects
-azd up                                            # provision, then deploy the agent
+azd up                                            # provision, then deploy the MCP server and the agent
 ```
 
-Later changes: `azd provision --preview`, read the plan, then `azd provision`.
+Later changes: `azd provision --preview`, read the plan, then `azd provision`. If the preview fails with 403
+`AuthorizationFailure`, a tenant policy closed the state account: run `infra/scripts/bootstrap-tfstate.sh` first ([G35](GOTCHAS.md)).
 
 Tear it down when the spike ends: `azd down --purge`. Before that, the hunting test app ([hunting-test-app.tf](infra/hunting-test-app.tf)) can be removed on its own: delete the file, then `azd provision`. It deletes the SIEM workspace and its tables; the tenant's Defender
 settings stay. Whether the lake's billing switch ends with the workspace is not documented (assumption: yes).

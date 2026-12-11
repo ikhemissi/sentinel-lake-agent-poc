@@ -17,6 +17,9 @@
 - **Cost and latency (test data, public list prices):** $0.001 to $0.014 of model tokens per investigation; 17 s to 4
   minutes, dominated by lake queries (3 to 10 s each). Lake query cost depends on the GB analyzed and must be measured
   on customer volumes ([04](experiments/04-benchmark.md)).
+- **Behind our own MCP server, same identity:** the tools also run as an MCP server on Azure Functions; the agent passes
+  its own tokens, adding about 60 ms per tool call when warm and 8 to 11 s on a cold start
+  ([05](experiments/05-mcp-server.md)).
 
 ## Answers
 
@@ -41,7 +44,7 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 
 ### Q1.4 — Which limits and quirks matter for a production design?
 
-**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (29 entries, each with its source):
+**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (35 entries, each with its source):
 
 | Area | What matters | Design consequence |
 |---|---|---|
@@ -53,6 +56,19 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 | Results | 500,000 rows and 64 MB per lake query, 4-minute timeout (G6, G7); MCP `query_lake` has no pagination (G9) | Project and summarise in KQL; the tools cut results to 50 rows and 4,000 characters per cell for the model |
 | Cost | Lake queries are billed per GB analyzed, which isn't reported per query (G11); the endpoint's token `usage` is 3× the real count (G29) | Measure GB analyzed on customer volumes; price from model spans or the account metric |
 | Operations | Onboarding needs a direct, unconditional subscription Owner and Global or Security Administrator (G14); default telemetry sampling dropped all agent spans (G26) | Plan the tenant roles; set `sampling_ratio=1.0` and check spans after each deployment |
+
+### Q2.1 — Can the Sentinel tools sit behind our own MCP server, with the agent passing its own identity?
+
+**Answered: yes** ([05](experiments/05-mcp-server.md)). The three tools run in an MCP server on Azure Functions (Flex
+Consumption, official MCP Python SDK), behind Entra authentication with an app role; the agent calls it with Agent
+Framework's MCP tool and sends its own Azure Resource Manager, Log Analytics and Graph tokens with each call, so every
+Sentinel query is still made as the agent identity and the server holds no Sentinel permission
+([ADR-0005](adr/ADR-0005-mcp-server.md)). The benchmark ran 18 of 18 runs with the same routing and cost range as in
+process; one trace per run still covers the agent, the server and the Sentinel calls. The hop costs about 60 ms per tool
+call when the server is warm; Flex instances started 27 times in 45 minutes, and each cold start added 8 to 11 s, about
+12 s per investigation on average. The setup needed four fixes, now in the code and GOTCHAS G30–G35: list the callers'
+client ids in Easy Auth, set `PYTHONPATH` for the custom handler, update `authsettingsV2` rather than create it, and
+match the Agent Framework hosting package with MCP SDK 2.x.
 
 ## What we would do differently
 

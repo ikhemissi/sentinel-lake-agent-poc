@@ -23,7 +23,7 @@ for (table, KQL, time range, why); the router decides *where*, in this order:
 | Rule | Condition | Tier | Reason code |
 |---|---|---|---|
 | 1 | The table is lake-only (plan `Auxiliary`) | Lake | `table_lake_only` |
-| 2 | The time range starts before the table's Analytics retention | Lake | `outside_analytics_retention` |
+| 2 | The time range starts before the table's Analytics retention: **split** at the boundary, the recent part on Analytics (rules 3 and 4), the older part on the lake. A range entirely older than the retention goes to the lake | Analytics + lake | `outside_analytics_retention` for the lake part |
 | 3 | The whole time range is newer than the mirroring delay (it starts less than the delay ago, C2) | Analytics | `too_recent_for_lake` |
 | 4 | Default | Analytics | `analytics_first` |
 | ~~5~~ | ~~After an Analytics result with zero rows or empty detail columns, rerun in the lake~~ | — | removed 2026-12-10, see below |
@@ -51,6 +51,13 @@ the same rows (A3 of ADR-0001), so the rerun cost a lake query and found nothing
 
 "Lake only when needed" (PRD O2) therefore means: needed when the Analytics evidence doesn't cover the period (case A)
 or the entity's activity (case B).
+
+### Revision 2026-12-11: split instead of "whole query to the lake"
+
+Rule 2 sent a whole query to the lake as soon as its range started before the retention, so a 120-day question about a
+recent incident read recent rows from the lake too (slower, billed per query). Now `TierRouter.plan` returns one or two
+parts; `run_query` runs both, tags each row with its tier (`_tier`) and returns per-part row counts and latencies.
+Limit: `summarize`, `take` and `top` run once per part, so their rows are per tier, not totals; the answer says so.
 
 ## Why hard to reverse
 

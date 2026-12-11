@@ -63,7 +63,10 @@ def main() -> None:
     customer_id = os.environ["SENTINEL_WORKSPACE_CUSTOMER_ID"]
     catalog = load_catalog(os.environ["SENTINEL_WORKSPACE_ID"], get_token)
     request = build_request()
-    print(f"router: {TierRouter(catalog).route(request)}")
+    for part in TierRouter(catalog).plan(request):
+        print(
+            f"router: {part.decision.tier.value} ({part.decision.reason.value}) {part.request.start:%Y-%m-%d} to {part.request.end:%Y-%m-%d}"
+        )
     run_and_report(AnalyticsTool(customer_id, get_token), request)
     run_and_report(LakeHuntingTool(customer_id, get_token), request)
 

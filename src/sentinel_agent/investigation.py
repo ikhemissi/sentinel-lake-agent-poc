@@ -18,7 +18,7 @@ from sentinel_agent.lake_expansion import (
 )
 from sentinel_agent.query import QueryRequest, QueryResult, RouteDecision, RouteReason, Tier
 from sentinel_agent.table_catalog import TableInfo
-from sentinel_agent.tier_router import TierRouter
+from sentinel_agent.tier_router import RoutedPart, TierRouter
 
 MAX_ROWS_FOR_MODEL = 50
 MAX_CELL_CHARACTERS = 4000
@@ -54,8 +54,11 @@ class InvestigationTools:
     def run_query(self, table: str, kql: str, lookback_hours: float = 24, purpose: str = "") -> dict:
         end = self._now()
         request = QueryRequest(table, kql, start=end - timedelta(hours=lookback_hours), end=end, purpose=purpose)
-        decision = self._router.route(request)
-        return describe(decision, self._run(request, decision))
+        parts = self._router.plan(request)
+        results = [self._run(part.request, part.decision) for part in parts]
+        if len(parts) == 1:
+            return describe(parts[0].decision, results[0])
+        return describe_split(parts, results)
 
     def expand_to_lake(self, entity_type: str, value: str, lookback_hours: float = 24, reason: str = "") -> dict:
         """Counts the entity's rows in every lake-only table that can mention it, then returns the latest rows of the
@@ -109,6 +112,41 @@ def describe(decision: RouteDecision, result: QueryResult) -> dict:
         "latency_ms": round(result.latency_ms),
     }
     return description
+
+
+def describe_split(parts: list[RoutedPart], results: list[QueryResult]) -> dict:
+    """A query split at the Analytics retention boundary: rows of both parts, each tagged with its tier. Aggregations
+    (summarize, take, top) ran once per part, so their rows are per tier, not totals."""
+    columns = ["_tier"]
+    for result in results:
+        columns += [column for column in result.columns if column not in columns]
+    rows = []
+    for part, result in zip(parts, results, strict=True):
+        for row in result.rows:
+            values = dict(zip(result.columns, row, strict=True))
+            rows.append([part.decision.tier.value] + [values.get(column) for column in columns[1:]])
+    shown_rows = [[shorten(cell) for cell in row] for row in rows[:MAX_ROWS_FOR_MODEL]]
+    return {
+        "tier": "+".join(part.decision.tier.value for part in parts),
+        "route_reason": "split_at_analytics_retention",
+        "parts": [
+            {
+                "tier": part.decision.tier.value,
+                "route_reason": part.decision.reason.value,
+                "from": f"{part.request.start:%Y-%m-%dT%H:%MZ}",
+                "to": f"{part.request.end:%Y-%m-%dT%H:%MZ}",
+                "row_count": result.row_count,
+                "latency_ms": round(result.latency_ms),
+            }
+            for part, result in zip(parts, results, strict=True)
+        ],
+        "note": "Aggregations ran once per part: rows are per tier (column _tier), not totals.",
+        "columns": columns,
+        "rows": shown_rows,
+        "row_count": len(rows),
+        "rows_truncated": len(rows) > MAX_ROWS_FOR_MODEL,
+        "latency_ms": round(sum(result.latency_ms for result in results)),
+    }
 
 
 def shorten(cell: object) -> object:

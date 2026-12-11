@@ -63,6 +63,22 @@ class RunQueryTests(unittest.TestCase):
         self.assertEqual((answer["tier"], answer["row_count"]), ("analytics", 0))
         self.assertEqual(len(lake.requests), 0)
 
+    def test_range_beyond_analytics_retention_is_split_and_tagged_by_tier(self):
+        tools, analytics, lake = make_tools(
+            lambda _: (["DeviceName", "Count"], [["fin-ws-042", 3]]),
+            lambda _: (["Count", "DeviceName"], [[7, "fin-ws-042"]]),
+        )
+
+        answer = tools.run_query("ScenarioProcessEvents_CL", "ScenarioProcessEvents_CL", lookback_hours=120 * 24)
+
+        self.assertEqual(answer["tier"], "analytics+lake")
+        self.assertEqual(
+            [part["route_reason"] for part in answer["parts"]], ["analytics_first", "outside_analytics_retention"]
+        )
+        self.assertEqual(answer["columns"], ["_tier", "DeviceName", "Count"])
+        self.assertEqual(answer["rows"], [["analytics", "fin-ws-042", 3], ["lake", "fin-ws-042", 7]])
+        self.assertEqual(analytics.requests[0].start, lake.requests[0].end)
+
     def test_lookback_sets_the_time_range(self):
         tools, analytics, _ = make_tools(lambda _: (["x"], [["x"]]), no_rows)
 

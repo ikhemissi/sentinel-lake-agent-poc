@@ -3,7 +3,7 @@
 import unittest
 from datetime import UTC, datetime, timedelta
 
-from sentinel_agent.query import QueryRequest, RouteDecision, RouteReason, Tier
+from sentinel_agent.query import QueryRequest, RouteReason, Tier
 from sentinel_agent.table_catalog import TableInfo
 from sentinel_agent.tier_router import TierRouter
 
@@ -15,62 +15,59 @@ CATALOG = {
 }
 
 
-def make_router() -> TierRouter:
-    return TierRouter(CATALOG, now=lambda: NOW)
-
-
-def request_for(table: str, days_ago_start: float, days_ago_end: float) -> QueryRequest:
-    return QueryRequest(
+def plan_for(table: str, days_ago_start: float, days_ago_end: float) -> list[tuple[Tier, RouteReason, float, float]]:
+    """The plan as (tier, reason, days ago at start, days ago at end) for readable assertions."""
+    request = QueryRequest(
         table=table,
         kql=f"{table} | take 10",
         start=NOW - timedelta(days=days_ago_start),
         end=NOW - timedelta(days=days_ago_end),
     )
+    parts = TierRouter(CATALOG, now=lambda: NOW).plan(request)
+    return [
+        (
+            part.decision.tier,
+            part.decision.reason,
+            (NOW - part.request.start) / timedelta(days=1),
+            (NOW - part.request.end) / timedelta(days=1),
+        )
+        for part in parts
+    ]
 
 
-class RouteTests(unittest.TestCase):
+class PlanTests(unittest.TestCase):
     def test_lake_only_table_goes_to_the_lake(self):
-        decision = make_router().route(request_for("ScriptArchive_CL", days_ago_start=2, days_ago_end=1))
+        self.assertEqual(plan_for("ScriptArchive_CL", 2, 1), [(Tier.LAKE, RouteReason.TABLE_LAKE_ONLY, 2, 1)])
 
-        self.assertEqual(decision, RouteDecision(Tier.LAKE, RouteReason.TABLE_LAKE_ONLY, "ScriptArchive_CL"))
+    def test_range_inside_analytics_retention_goes_to_analytics_only(self):
+        self.assertEqual(plan_for("SecurityIncident", 7, 0), [(Tier.ANALYTICS, RouteReason.ANALYTICS_FIRST, 7, 0)])
 
-    def test_range_starting_before_analytics_retention_goes_to_the_lake(self):
-        decision = make_router().route(request_for("DeviceProcessEvents", days_ago_start=45, days_ago_end=40))
+    def test_range_crossing_the_retention_is_split_analytics_first(self):
+        plan = plan_for("DeviceProcessEvents", 45, 0)
 
-        self.assertEqual(decision.tier, Tier.LAKE)
-        self.assertEqual(decision.reason, RouteReason.OUTSIDE_ANALYTICS_RETENTION)
+        self.assertEqual(
+            plan,
+            [
+                (Tier.ANALYTICS, RouteReason.ANALYTICS_FIRST, 30, 0),
+                (Tier.LAKE, RouteReason.OUTSIDE_ANALYTICS_RETENTION, 45, 30),
+            ],
+        )
 
-    def test_range_entirely_within_the_mirroring_delay_stays_in_analytics(self):
-        decision = make_router().route(request_for("SecurityIncident", days_ago_start=1 / 24, days_ago_end=0))
+    def test_range_entirely_older_than_the_retention_goes_to_the_lake(self):
+        self.assertEqual(
+            plan_for("DeviceProcessEvents", 60, 40), [(Tier.LAKE, RouteReason.OUTSIDE_ANALYTICS_RETENTION, 60, 40)]
+        )
 
-        self.assertEqual(decision.tier, Tier.ANALYTICS)
-        self.assertEqual(decision.reason, RouteReason.TOO_RECENT_FOR_LAKE)
-
-    def test_range_within_analytics_retention_goes_to_analytics_first(self):
-        decision = make_router().route(request_for("SecurityIncident", days_ago_start=7, days_ago_end=1))
-
-        self.assertEqual(decision.tier, Tier.ANALYTICS)
-        self.assertEqual(decision.reason, RouteReason.ANALYTICS_FIRST)
+    def test_range_entirely_within_the_mirroring_delay_is_marked_too_recent(self):
+        self.assertEqual(
+            plan_for("SecurityIncident", 1 / 24, 0), [(Tier.ANALYTICS, RouteReason.TOO_RECENT_FOR_LAKE, 1 / 24, 0)]
+        )
 
     def test_lake_only_rule_wins_over_the_recent_data_rule(self):
-        decision = make_router().route(request_for("ScriptArchive_CL", days_ago_start=1 / 24, days_ago_end=0))
-
-        self.assertEqual(decision.reason, RouteReason.TABLE_LAKE_ONLY)
-
-    def test_retention_rule_wins_over_the_recent_data_rule(self):
-        decision = make_router().route(request_for("DeviceProcessEvents", days_ago_start=60, days_ago_end=0))
-
-        self.assertEqual(decision.reason, RouteReason.OUTSIDE_ANALYTICS_RETENTION)
-
-    def test_range_ending_now_but_starting_earlier_goes_to_analytics_first(self):
-        decision = make_router().route(request_for("SecurityIncident", days_ago_start=1, days_ago_end=0))
-
-        self.assertEqual(decision.reason, RouteReason.ANALYTICS_FIRST)
+        self.assertEqual(plan_for("ScriptArchive_CL", 1 / 24, 0)[0][1], RouteReason.TABLE_LAKE_ONLY)
 
     def test_unknown_table_goes_to_analytics_first(self):
-        decision = make_router().route(request_for("NotInCatalog", days_ago_start=7, days_ago_end=1))
-
-        self.assertEqual(decision.reason, RouteReason.ANALYTICS_FIRST)
+        self.assertEqual(plan_for("NotInCatalog", 400, 0), [(Tier.ANALYTICS, RouteReason.ANALYTICS_FIRST, 400, 0)])
 
 
 if __name__ == "__main__":

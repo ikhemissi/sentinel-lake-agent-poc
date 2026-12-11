@@ -30,7 +30,22 @@ each piece of evidence came from."*
 | 3 | ~14:00 | Catalogue refreshed every 10 min | Run interrupted; no result recorded | — |
 | 4 | 15:47 | **`expand_to_lake`, rule 5 removed** ([ADR-0003](../adr/ADR-0003-tier-routing.md) revision) | **Full story across 8 sources**: phishing email with `invoice-0412.docm` (Secure Email) → Word, cmd, encoded PowerShell, scheduled task → alert and 4 incidents → script → DNS lookup (Infoblox) → firewall download of 1.8 MB (FortiGate, network sessions) → last contact at 10:59 (`/check`). ISE authentication found too. It checked the other lake-only sources and reported no matches. Answered the "still communicating?" question with the last contact time | 216 s |
 
-Run 4 trace: operation `272795afa63189e27a982466db6f72dc` in Application Insights.
+| 5 | 2026-12-11 09:26 | Telemetry fixed (G26); router rule 2 **splits** a range at the Analytics retention boundary | **Same full story, and the tiers are right**: incidents, alerts and process events from **Analytics**; script, DNS, firewall, network sessions and ISE from the **lake**. Checked in telemetry (below) | 174 s |
+
+Run 4 trace: operation `272795afa63189e27a982466db6f72dc`; run 5: `7891a5be0a0c58d6e012d07bfc044811`.
+
+### Run 5, from telemetry
+
+| Tier | Reason | Queries | Rows | Query time |
+|---|---|---|---|---|
+| Analytics | `analytics_first` | 13 | 12 | 6.0 s |
+| Lake | `lake_only_source` (expand_to_lake) | 16 | 45 | 73.6 s |
+| Lake | `table_lake_only` | 1 | 2 | 6.1 s |
+| Model | 10 calls | | 102,307 input / 7,454 output tokens | 106.5 s |
+
+Lake queries are about **12 times slower per query** than Analytics queries (4.6 s against 0.5 s on average), and the model
+takes most of the remaining time. Run 5 used no range older than 90 days, so it doesn't show the split itself; the split is
+covered by unit tests and by `src/01_smoke_query_tools.py` (200 days → 90 days Analytics + 110 days lake).
 
 Direct check of the expansion's count query (test app, app-only): **19 lake-only tables in one union query, 8.1 s**.
 
@@ -38,10 +53,10 @@ Direct check of the expansion's count query (test app, app-only): **19 lake-only
 
 - **The expansion works**: one count query, then details only for tables with hits, found evidence in sources the model
   didn't know by name.
-- **Open issue (run 4):** the answer says every record, including the Analytics tables, came from the lake with reason
-  `outside_analytics_retention`. Expected: Analytics tables on the Analytics tier. Suspected cause: the catalogue reads
-  the Analytics retention as 0 for tables that use the workspace default (no `retentionInDays` in the API answer), so
-  rule 2 always fires. Being checked.
+- **Run 4 routed Analytics tables to the lake** (`outside_analytics_retention`). Not the catalogue: every Analytics table
+  reports 90 days. Most likely the model asked for ranges longer than 90 days, and rule 2 then sent the **whole** query
+  to the lake `[Inference]`: the spans that would show it were lost (G26). Fixed by design: rule 2 now splits the range,
+  so the part inside the retention always runs on Analytics (run 5).
 - **Test data realism:** the agent noticed the reserved names (`.invalid`, `203.0.113.x`) and the script's "harmless"
   comment, and hedged its conclusions. Correct behaviour, but it weakens the demo; plausible fictitious names would help.
 - **Latency:** cross-source runs take 2 to 4 minutes, mostly model turns and lake queries (4 to 10 s each).
@@ -65,5 +80,4 @@ content is recorded.
 ## Conclusion
 
 The agent can investigate across Analytics and lake-only sources with its own identity, and the code decides where
-and how much it searches. To do before the benchmark: fix the retention bug, rerun, and check that Analytics tables stay on
-the Analytics tier.
+and how much it searches. Each piece of evidence stays on its tier (run 5). Next: the benchmark (O3).

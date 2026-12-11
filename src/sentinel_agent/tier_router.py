@@ -1,8 +1,9 @@
-"""Decides, in code, which tier a query on one table runs on: Analytics first, the data lake only when the table is
-lake only or the time range starts before the table's Analytics retention. Rules and their order: ADR-0003.
-Looking for evidence in *other*, lake-only tables is a separate step: lake_expansion.py."""
+"""Decides, in code, which tier each part of a query on one table runs on (ADR-0003): a lake-only table goes to the
+lake; otherwise the part of the time range inside the table's Analytics retention goes to the Analytics tier and only
+the older part to the lake. Looking for evidence in *other*, lake-only tables is a separate step: lake_expansion.py."""
 
 from collections.abc import Callable
+from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 
 from sentinel_agent.query import QueryRequest, RouteDecision, RouteReason, Tier
@@ -10,6 +11,14 @@ from sentinel_agent.table_catalog import TableInfo
 
 # New data reaches the lake 90 to 120 minutes after ingestion (GOTCHAS G5): take the upper bound.
 DEFAULT_MIRRORING_DELAY = timedelta(minutes=120)
+
+
+@dataclass(frozen=True)
+class RoutedPart:
+    """One part of a query's time range and the tier it runs on."""
+
+    request: QueryRequest
+    decision: RouteDecision
 
 
 class TierRouter:
@@ -23,21 +32,31 @@ class TierRouter:
         self._mirroring_delay = mirroring_delay
         self._now = now
 
-    def route(self, request: QueryRequest) -> RouteDecision:
+    def plan(self, request: QueryRequest) -> list[RoutedPart]:
+        """The parts to run, Analytics first. Two parts only when the range crosses the Analytics retention boundary."""
         table = self._catalog.get(request.table)
         if table is not None and table.is_lake_only:
-            return RouteDecision(Tier.LAKE, RouteReason.TABLE_LAKE_ONLY, request.table)
-        if table is not None and self._starts_before_analytics_retention(request, table):
-            return RouteDecision(Tier.LAKE, RouteReason.OUTSIDE_ANALYTICS_RETENTION, request.table)
-        if self._is_too_recent_for_lake(request):
-            return RouteDecision(Tier.ANALYTICS, RouteReason.TOO_RECENT_FOR_LAKE, request.table)
-        return RouteDecision(Tier.ANALYTICS, RouteReason.ANALYTICS_FIRST, request.table)
+            return [self._part(request, Tier.LAKE, RouteReason.TABLE_LAKE_ONLY)]
+        if table is None:
+            return [self._analytics_part(request)]
 
-    def _starts_before_analytics_retention(self, request: QueryRequest, table: TableInfo) -> bool:
-        analytics_window_start = self._now() - timedelta(days=table.analytics_retention_days)
-        return request.start < analytics_window_start
+        boundary = self._now() - timedelta(days=table.analytics_retention_days)
+        if request.end <= boundary:
+            return [self._part(request, Tier.LAKE, RouteReason.OUTSIDE_ANALYTICS_RETENTION)]
+        if request.start >= boundary:
+            return [self._analytics_part(request)]
+        recent_part = replace(request, start=boundary)
+        older_part = replace(request, end=boundary)
+        return [
+            self._analytics_part(recent_part),
+            self._part(older_part, Tier.LAKE, RouteReason.OUTSIDE_ANALYTICS_RETENTION),
+        ]
 
-    def _is_too_recent_for_lake(self, request: QueryRequest) -> bool:
-        # Only a range entirely newer than the mirroring delay has nothing in the lake; a range ending now still has
-        # its older part there.
-        return request.start > self._now() - self._mirroring_delay
+    def _analytics_part(self, request: QueryRequest) -> RoutedPart:
+        # Only a range entirely newer than the mirroring delay has nothing in the lake: say so in the reason.
+        too_recent = request.start > self._now() - self._mirroring_delay
+        reason = RouteReason.TOO_RECENT_FOR_LAKE if too_recent else RouteReason.ANALYTICS_FIRST
+        return self._part(request, Tier.ANALYTICS, reason)
+
+    def _part(self, request: QueryRequest, tier: Tier, reason: RouteReason) -> RoutedPart:
+        return RoutedPart(request, RouteDecision(tier, reason, request.table))

@@ -10,8 +10,9 @@
 
 A SOC analyst asks the agent a question. The agent (`sentinel-investigator`) is a Microsoft Agent Framework agent
 hosted in Microsoft Foundry, and every call it makes uses its own Entra **agent identity**: no user token, no secret.
-A tier router in its code sends each query to the Analytics tier first (Log Analytics query API) and to the data lake
-only when the table is lake-only or the range is older than its Analytics retention. When the Analytics evidence isn't
+A tier router in its code sends each query to the Analytics tier first (Log Analytics query API); a lake-only table
+goes to the data lake, and a range longer than the Analytics retention is split (recent part on Analytics, older part
+on the lake). When the Analytics evidence isn't
 enough, the agent calls `expand_to_lake` for a host, IP, user or domain: code picks every lake-only table that can
 mention it, counts hits in one query, and fetches details only where there are hits
 ([ADR-0003](docs/adr/ADR-0003-tier-routing.md)). The lake is reached through **Microsoft Graph advanced hunting**:
@@ -48,8 +49,8 @@ flowchart LR
 | Question | Answer so far |
 |---|---|
 | Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401), from an app registration and from the agent identity. **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
-| Q1.2 Tier routing | Two cases decided in code: the router (same table, beyond Analytics retention) and `expand_to_lake` (lake-only sources about a host, IP, user or domain: one count query, then details). The agent rebuilds XYZ001 across 8 sources ([03](docs/experiments/03-cross-source-investigation.md)). Open: Analytics tables wrongly routed to the lake |
-| Q1.3 Cost and latency | Every query and model call is now traced with tier, reason, rows, bytes, latency and tokens (G26 fixed). First figures: one lake query 3 to 10 s; count query over 19 lake tables 8.1 s; agent answers in 17 s (reference question) to 216 s (cross-source). Benchmark pending |
+| Q1.2 Tier routing | Decided in code: the router splits a range at the Analytics retention (recent part on Analytics, older part on the lake), and `expand_to_lake` searches lake-only sources for a host, IP, user or domain. The agent rebuilds XYZ001 across 8 sources with each piece of evidence on the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
+| Q1.3 Cost and latency | Cross-source investigation: 174 s, 10 model calls (102k input / 7k output tokens), 13 Analytics queries (6 s), 17 lake queries (80 s). Lake queries ~12× slower than Analytics. Benchmark over 5 to 10 questions pending |
 | Q1.4 Limits and quirks | New lake tables appear after ~90 min; Data exploration and the lake KQL API answer `TenantNotFound`; Graph hunting looks back 30 days unless `Timespan` is set; see [GOTCHAS](GOTCHAS.md) |
 
 The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FINDINGS.md)**.

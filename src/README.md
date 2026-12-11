@@ -24,7 +24,7 @@ Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
 | Module | Role |
 |---|---|
 | [query.py](sentinel_agent/query.py) | The shared shapes: `QueryRequest`, `RouteDecision`, `QueryResult` ([ADR-0001](../docs/adr/ADR-0001-mcp-or-api.md)) |
-| [tier_router.py](sentinel_agent/tier_router.py) | Analytics first; lake when the table is lake only or the range is older than its retention ([ADR-0003](../docs/adr/ADR-0003-tier-routing.md)) |
+| [tier_router.py](sentinel_agent/tier_router.py) | Plans each query: lake-only tables to the lake; otherwise Analytics for the part inside the retention, lake for the older part ([ADR-0003](../docs/adr/ADR-0003-tier-routing.md)) |
 | [table_catalog.py](sentinel_agent/table_catalog.py) | Each table's plan and retentions from the workspace (`Auxiliary` = lake-only) |
 | [query_tools.py](sentinel_agent/query_tools.py) | `AnalyticsTool` (Log Analytics query API) and `LakeHuntingTool` (Graph `runHuntingQuery`, always with a `Timespan`) |
 | [datagen/network_sessions.py](datagen/network_sessions.py) | Synthetic network sessions (CommonSecurityLog column names), reproducible by seed |

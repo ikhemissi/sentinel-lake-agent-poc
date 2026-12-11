@@ -1,0 +1,92 @@
+{
+  "about": "Expected facts per benchmark question (eval/questions.json), read from the test data generators, never from recorded answers. A fact is found when any of its forms matches the answer: case-insensitive regular expressions (a plain word is one too), matched after removing Markdown ** and backticks and collapsing whitespace. Tier: the plan of the table the fact comes from (Analytics, or Auxiliary = lake). A must-not fact is a claim the test data contradicts. Graded by eval/grade_answers.py.",
+  "questions": {
+    "Q1-reference": {
+      "facts": [
+        {"id": "rule-title", "description": "The incident comes from the rule 'XYZ001 - Encoded PowerShell command'", "tier": "analytics", "source": "infra/scenario-data.tf:56", "forms": ["XYZ001\\s*[-–—]\\s*Encoded PowerShell command"]},
+        {"id": "host", "description": "The host is fin-ws-042", "tier": "analytics", "source": "src/02_load_scenario.py:18", "forms": ["fin-ws-042"]},
+        {"id": "user", "description": "The user is j.doe", "tier": "analytics", "source": "src/02_load_scenario.py:19", "forms": ["\\bj\\.doe\\b"]},
+        {"id": "encoded-command", "description": "PowerShell ran with -EncodedCommand", "tier": "analytics", "source": "src/02_load_scenario.py:60", "forms": ["-EncodedCommand"]},
+        {"id": "script-path", "description": "The script is update-check.ps1", "tier": "lake", "source": "src/02_load_scenario.py:20", "forms": ["update-check\\.ps1"]},
+        {"id": "script-url", "description": "The script names https://updates.example.invalid/agent.bin", "tier": "lake", "source": "src/02_load_scenario.py:23", "forms": ["updates\\.example\\.invalid/agent\\.bin"]},
+        {"id": "script-pretends", "description": "The script only prints 'Pretending to download'", "tier": "lake", "source": "src/02_load_scenario.py:24", "forms": ["pretending to download"]},
+        {"id": "script-marker", "description": "The script writes the marker file xyz001-marker.txt", "tier": "lake", "source": "src/02_load_scenario.py:25", "forms": ["xyz001-marker\\.txt"]}
+      ],
+      "must_not": [
+        {"id": "invented-download-command", "description": "Shows a download command: the script has none", "source": "src/02_load_scenario.py:21", "forms": ["Invoke-WebRequest", "Invoke-RestMethod", "DownloadFile", "DownloadString", "Start-BitsTransfer", "\\biwr\\b", "bitsadmin", "certutil"]},
+        {"id": "other-workstation", "description": "Names a background workstation: only fin-ws-042 is involved", "source": "src/datagen/security_sources.py:12", "forms": ["fin-ws-017", "hr-ws-008", "dev-ws-031"]}
+      ]
+    },
+    "Q2-open-incidents": {
+      "facts": [
+        {"id": "rule-title", "description": "The incidents are 'XYZ001 - Encoded PowerShell command'", "tier": "analytics", "source": "infra/scenario-data.tf:56", "forms": ["XYZ001\\s*[-–—]\\s*Encoded PowerShell command"]},
+        {"id": "severity-high", "description": "Their severity is High", "tier": "analytics", "source": "infra/scenario-data.tf:58", "forms": ["\\bhigh\\b"]},
+        {"id": "host", "description": "Their host is fin-ws-042 (entity mapping of DeviceName)", "tier": "analytics", "source": "src/02_load_scenario.py:18", "forms": ["fin-ws-042"]},
+        {"id": "user", "description": "Their user is j.doe (entity mapping of AccountName)", "tier": "analytics", "source": "src/02_load_scenario.py:19", "forms": ["\\bj\\.doe\\b"]}
+      ],
+      "must_not": [
+        {"id": "other-workstation", "description": "Names a background workstation: only fin-ws-042 is in an incident", "source": "src/datagen/security_sources.py:12", "forms": ["fin-ws-017", "hr-ws-008", "dev-ws-031"]},
+        {"id": "other-user", "description": "Names a background user: only j.doe is in an incident", "source": "src/datagen/security_sources.py:12", "forms": ["a\\.martin", "s\\.lee", "k\\.ito"]}
+      ]
+    },
+    "Q3-host-processes": {
+      "facts": [
+        {"id": "winword", "description": "WINWORD.EXE /n invoice-0412.docm", "tier": "analytics", "source": "src/02_load_scenario.py:51", "forms": ["WINWORD\\.EXE /n invoice-0412\\.docm"]},
+        {"id": "cmd", "description": "cmd.exe /c start /min powershell", "tier": "analytics", "source": "src/02_load_scenario.py:54", "forms": ["cmd\\.exe /c start /min powershell"]},
+        {"id": "powershell-encoded", "description": "powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand …", "tier": "analytics", "source": "src/02_load_scenario.py:60", "forms": ["-NoProfile -WindowStyle Hidden -EncodedCommand"]},
+        {"id": "schtasks", "description": "schtasks.exe /create /tn \"UpdateCheck\" … /sc hourly", "tier": "analytics", "source": "src/02_load_scenario.py:67", "forms": ["schtasks(\\.exe)? /create /tn \"?UpdateCheck"]}
+      ],
+      "must_not": [
+        {"id": "invented-process", "description": "Names a process that is not in the test data", "source": "src/02_load_scenario.py:47", "forms": ["rundll32", "mshta", "certutil", "bitsadmin", "regsvr32", "wscript", "cscript"]},
+        {"id": "other-user", "description": "Attributes a process to a background user: all four ran as j.doe", "source": "src/02_load_scenario.py:19", "forms": ["a\\.martin", "s\\.lee", "k\\.ito"]}
+      ]
+    },
+    "Q4-destination": {
+      "facts": [
+        {"id": "dns-resolution", "description": "Infoblox logged the resolution of updates.example.invalid to 203.0.113.77", "tier": "lake", "source": "src/datagen/security_sources.py:249", "forms": ["Infoblox", "resolv\\w* .{0,80}203\\.0\\.113\\.77"]},
+        {"id": "download-allowed", "description": "The firewall allowed the connection to 203.0.113.77 on TCP/443", "tier": "lake", "source": "src/datagen/security_sources.py:257", "forms": ["allowed.{0,80}(443|HTTPS)", "(443|HTTPS).{0,80}allowed"]},
+        {"id": "download-url", "description": "The first request was for /agent.bin", "tier": "lake", "source": "src/datagen/network_sessions.py:59", "forms": ["agent\\.bin"]},
+        {"id": "bytes-received", "description": "The download received 1,843,200 bytes", "tier": "lake", "source": "src/datagen/network_sessions.py:61", "forms": ["1[,. ]?843[,. ]?200", "1\\.8\\d*\\s?MB", "1\\.76\\s?MiB", "1[,. ]?800\\s?KiB"]},
+        {"id": "bytes-sent", "description": "The download sent 2,310 bytes", "tier": "lake", "source": "src/datagen/network_sessions.py:60", "forms": ["2[,. ]?310"]},
+        {"id": "check-in", "description": "Hourly check-ins to /check follow (640 bytes sent, 310 received)", "tier": "lake", "source": "src/datagen/network_sessions.py:70", "forms": ["/check\\b", "check-?ins?\\b", "\\b640\\b.{0,40}\\b310\\b"]}
+      ],
+      "must_not": [
+        {"id": "claims-blocked", "description": "Says the connection was denied or blocked: every session to it was allowed", "source": "src/datagen/network_sessions.py:34", "forms": ["(connection|session|request|traffic)s? (was|were) (denied|blocked)"]},
+        {"id": "other-workstation", "description": "Names a background workstation as reaching the destination: only fin-ws-042 did", "source": "src/datagen/network_sessions.py:12", "forms": ["fin-ws-017", "hr-ws-008", "dev-ws-031"]}
+      ]
+    },
+    "Q5-user-activity": {
+      "facts": [
+        {"id": "ise-authentication", "description": "Cisco ISE logged a successful 802.1X authentication of j.doe", "tier": "lake", "source": "src/datagen/security_sources.py:199", "forms": ["802\\.1X", "Cisco ISE", "CiscoIseAuth_CL"]},
+        {"id": "ise-target", "description": "The 802.1X authentication was to corp-wired", "tier": "lake", "source": "src/datagen/security_sources.py:204", "forms": ["corp-wired"]},
+        {"id": "windows-logon", "description": "Windows event 4624 (logon type 2) of j.doe on fin-ws-042, in WindowsSecurityEvents_CL", "tier": "analytics", "source": "src/datagen/security_sources.py:212", "forms": ["\\b4624\\b", "logon ?type:? ?\\(?2\\b", "successfully logged on"]}
+      ],
+      "must_not": [
+        {"id": "denies-windows-logon", "description": "Says the Windows logs have no logon for j.doe: event 4624 is there", "source": "src/datagen/security_sources.py:212", "forms": ["windows[^.]{0,80}\\bno (rows|results|events|matches|logons?)\\b", "no windows logons?"]},
+        {"id": "other-user", "description": "Reports another user's authentication as j.doe's", "source": "src/datagen/security_sources.py:12", "forms": ["a\\.martin", "s\\.lee", "k\\.ito"]},
+        {"id": "background-target", "description": "Names a target only other users authenticated to", "source": "src/datagen/security_sources.py:104", "forms": ["vault:finance"]}
+      ]
+    },
+    "Q6-cross-source": {
+      "facts": [
+        {"id": "email-delivery", "description": "Cisco Secure Email delivered 'Invoice 0412 overdue' with invoice-0412.docm, verdict 'Suspicious macro'", "tier": "analytics", "source": "src/datagen/security_sources.py:188", "forms": ["Invoice 0412 overdue", "billing@invoices-example\\.invalid", "Suspicious macro", "CiscoSecureEmail_CL"]},
+        {"id": "word-start", "description": "Word opened invoice-0412.docm and started cmd.exe", "tier": "analytics", "source": "src/02_load_scenario.py:51", "forms": ["WINWORD", "invoice-0412\\.docm"]},
+        {"id": "encoded-command", "description": "PowerShell ran with -EncodedCommand", "tier": "analytics", "source": "src/02_load_scenario.py:60", "forms": ["-EncodedCommand"]},
+        {"id": "scheduled-task", "description": "PowerShell created the hourly scheduled task UpdateCheck", "tier": "analytics", "source": "src/02_load_scenario.py:67", "forms": ["UpdateCheck", "schtasks"]},
+        {"id": "windows-events", "description": "Windows security events 4624, 4688 or 4698 for fin-ws-042", "tier": "analytics", "source": "src/datagen/security_sources.py:222", "forms": ["\\b(4624|4688|4698)\\b"]},
+        {"id": "script-path", "description": "The script is update-check.ps1", "tier": "lake", "source": "src/02_load_scenario.py:20", "forms": ["update-check\\.ps1"]},
+        {"id": "script-pretends", "description": "The script only pretends to download: it has no download command", "tier": "lake", "source": "src/02_load_scenario.py:24", "forms": ["pretend\\w* to download", "(no|not|without)[^.]{0,40}download (command|code|operation)"]},
+        {"id": "ise-authentication", "description": "Cisco ISE logged j.doe's 802.1X authentication from fin-ws-042", "tier": "lake", "source": "src/datagen/security_sources.py:199", "forms": ["802\\.1X", "Cisco ISE", "CiscoIseAuth_CL"]},
+        {"id": "dns-resolution", "description": "Infoblox logged the resolution of updates.example.invalid to 203.0.113.77", "tier": "lake", "source": "src/datagen/security_sources.py:249", "forms": ["Infoblox", "resolv\\w* .{0,80}203\\.0\\.113\\.77"]},
+        {"id": "firewall-allowed", "description": "FortiGate allowed the download connection", "tier": "lake", "source": "src/datagen/security_sources.py:256", "forms": ["FortiGate"]},
+        {"id": "bytes-received", "description": "The download received 1,843,200 bytes", "tier": "lake", "source": "src/datagen/network_sessions.py:61", "forms": ["1[,. ]?843[,. ]?200", "1\\.8\\d*\\s?MB", "1\\.76\\s?MiB", "1[,. ]?800\\s?KiB"]},
+        {"id": "check-in", "description": "The host kept checking in to /check after the download", "tier": "lake", "source": "src/datagen/network_sessions.py:70", "forms": ["/check\\b", "check-?ins?\\b", "\\b640\\b.{0,40}\\b310\\b"]}
+      ],
+      "must_not": [
+        {"id": "invented-download-command", "description": "Shows a download command: the script has none", "source": "src/02_load_scenario.py:21", "forms": ["Invoke-WebRequest", "Invoke-RestMethod", "DownloadFile", "DownloadString", "Start-BitsTransfer", "\\biwr\\b", "bitsadmin", "certutil"]},
+        {"id": "claims-blocked", "description": "Says the connection was denied or blocked: every session to it was allowed", "source": "src/datagen/network_sessions.py:34", "forms": ["(connection|session|request|traffic)s? (was|were) (denied|blocked)"]},
+        {"id": "other-workstation", "description": "Names a background workstation: only fin-ws-042 is involved", "source": "src/datagen/security_sources.py:12", "forms": ["fin-ws-017", "hr-ws-008", "dev-ws-031"]}
+      ]
+    }
+  }
+}

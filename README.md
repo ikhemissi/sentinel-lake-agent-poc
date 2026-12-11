@@ -1,10 +1,15 @@
-# Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents through the Sentinel MCP server
+# Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents across the Sentinel Analytics tier and data lake
 
 ![Architecture: a Foundry hosted agent with its own identity queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
 
 **Question:** Can a Foundry hosted agent, with app-only identity, investigate Sentinel incidents through the standard Sentinel MCP server, querying the Analytics tier first and the Data Lake only when needed, and at what cost and latency per query?
 
-**Time box:** Step by step; stop and report after each step · **Status:** in progress
+**Answer, in short:** yes, with one change of path. The agent investigates incidents under its own identity, Analytics
+tier first and data lake when needed, for **$0.001–0.014 of model tokens** per investigation in **17 s to 4 minutes**.
+It reaches the lake through **Microsoft Graph advanced hunting**, not the Sentinel MCP server, which accepts user tokens
+only ([FINDINGS](docs/FINDINGS.md)).
+
+**Status:** answered, 2026-12-11 · infrastructure still deployed for demos · **Time box:** step by step, report after each step
 
 ## The setup
 
@@ -18,7 +23,8 @@ mention it, counts hits in one query, and fetches details only where there are h
 ([ADR-0003](docs/adr/ADR-0003-tier-routing.md)). The lake is reached through **Microsoft Graph advanced hunting**:
 the standard Sentinel MCP server (Triage collection) rejects app-only tokens, and its Data exploration collection
 isn't available to tenants onboarded after September 2026 ([ADR-0001](docs/adr/ADR-0001-mcp-or-api.md)). Every run,
-model call and tool call is traced in Application Insights. Deployed and tested on 2026-12-10:
+model call and tool call is traced in Application Insights, and each run is bounded (30 tool calls, 300 s) so a
+runaway investigation can't exhaust the model's rate limit. Deployed and tested on 2026-12-10 and 11:
 
 ```mermaid
 flowchart LR
@@ -46,7 +52,7 @@ flowchart LR
 
 ## Key findings
 
-| Question | Answer so far |
+| Question | Answer |
 |---|---|
 | Q1.1 Sentinel MCP with app-only identity | **No**: Triage MCP rejects app-only tokens (401), from an app registration and from the agent identity. **The deployed agent reads the lake with its own identity** through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
 | Q1.2 Tier routing | Decided in code: the router splits a range at the Analytics retention (recent part on Analytics, older part on the lake), and `expand_to_lake` searches lake-only sources for a host, IP, user or domain. The agent rebuilds XYZ001 across 8 sources with each piece of evidence on the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
@@ -54,6 +60,10 @@ flowchart LR
 | Q1.4 Limits and quirks | Lake path depends on onboarding date; new lake data after ~90 min; Graph hunting looks back 30 days unless told; lake queries 3–10 s; runs need caps against the model's rate limit. Design consequences in [FINDINGS](docs/FINDINGS.md), all 29 in [GOTCHAS](GOTCHAS.md) |
 
 The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FINDINGS.md)**.
+
+**Not covered by this spike** (next steps for a customer): answer quality wasn't evaluated (one benchmark question
+missed an Analytics-tier fact in all runs); lake query cost was bounded, not measured, on ~1 MB of test data; synthetic
+data only; no network isolation; single-user load.
 
 ## Documents
 
@@ -67,6 +77,7 @@ The answers to every question, with the evidence: **[docs/FINDINGS.md](docs/FIND
 | [Findings](docs/FINDINGS.md) | The answers, with links to the evidence |
 | [Retest plan](docs/RETEST-PLAN.md) | What to run again when a product changes |
 | [Demo runbook](docs/DEMO-RUNBOOK.md) | How to show the results |
+| [Benchmark results](eval/results/) | Per-run cost and latency (CSV) and reports |
 
 ## Tenant prerequisites and Sentinel setup
 
@@ -115,7 +126,7 @@ azd up                                            # provision, then deploy the a
 
 Later changes: `azd provision --preview`, read the plan, then `azd provision`.
 
-Tear it down when the spike ends: `azd down --purge`. It deletes the SIEM workspace and its tables; the tenant's Defender
+Tear it down when the spike ends: `azd down --purge`. Before that, the hunting test app ([hunting-test-app.tf](infra/hunting-test-app.tf)) can be removed on its own: delete the file, then `azd provision`. It deletes the SIEM workspace and its tables; the tenant's Defender
 settings stay. Whether the lake's billing switch ends with the workspace is not documented (assumption: yes).
 
 ## Run the experiments' code

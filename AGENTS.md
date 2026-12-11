@@ -1,4 +1,4 @@
-# AGENTS.md — Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents through the Sentinel MCP server
+# AGENTS.md — Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents across the Sentinel Analytics tier and data lake
 
 This repository is a **spike**: it answers questions by experiment, within a time box (Step by step; stop and report after each step). Nothing here is production code. Read [README.md](README.md) for the questions and the status.
 

@@ -1,4 +1,4 @@
-# Findings — Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents through the Sentinel MCP server
+# Findings — Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents across the Sentinel Analytics tier and data lake
 
 **Date:** 2026-12-11 · **Versions tested:** see [experiment 00](experiments/00-environment.md)
 

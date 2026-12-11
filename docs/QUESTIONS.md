@@ -13,7 +13,7 @@
 | # | Question | Experiments | Status |
 |---|---|---|---|
 | Q2.1 | Can the Sentinel tools sit behind our own MCP server (Azure Functions), with the agent passing its own identity, and what does that add in latency and operations? ([ADR-0005](adr/ADR-0005-mcp-server.md)) | [05](experiments/05-mcp-server.md) | **answered: yes.** Agent identity tokens passed through; about 60 ms per call warm, 8–11 s on Flex cold starts |
-| Q2.2 | How good are the answers, graded by code against expected facts per question? | — | open |
+| Q2.2 | How good are the answers, graded by code against expected facts per question, and do table descriptions and incident-type skills improve them ([ADR-0006](adr/ADR-0006-entity-mapping-and-guidance.md), tests T1–T3)? | — | open |
 | Q2.3 | What does a lake query cost, measured on the billing meter, on a larger lake-only volume (about 10 GB)? | — | open |
 | Q2.4 | How does the agent behave with 5 investigations at once, on the same 50k tokens-per-minute deployment? | — | open |
 | Q2.5 | Which parts can be reached privately (private endpoints, virtual network), and which stay public? | — | open |

@@ -11,3 +11,4 @@ supersedes it. Every product assumption is marked **confirmed** (stated in curre
 | [0003](ADR-0003-tier-routing.md) | A deterministic tier router in code decides Analytics or lake, logs why, and is unit-tested | proposed |
 | [0004](ADR-0004-agent-framework.md) | Microsoft Agent Framework (Python) as a Foundry hosted agent, behind a thin adapter | proposed |
 | [0005](ADR-0005-mcp-server.md) | The Sentinel tools behind our own MCP server (official MCP Python SDK on Azure Functions Flex Consumption, Easy Auth); the agent passes its own tokens, the server holds no Sentinel permission | proposed |
+| [0006](ADR-0006-entity-mapping-and-guidance.md) | Entity columns read from Sentinel (ASIM tables, column-name patterns, table descriptions), agent overrides checked by the server; investigation guidance in agent skills per incident type; how to expand stays in the MCP server | proposed |

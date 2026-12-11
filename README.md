@@ -123,7 +123,7 @@ benchmark question missed an Analytics-tier fact in every run); lake query cost 
 | Document | Content |
 |---|---|
 | [PRD](docs/PRD.md) | Objectives, acceptance criteria, requirements, plan |
-| [Decisions](docs/adr/README.md) | MCP or API, authentication, tier routing, agent framework, our MCP server |
+| [Decisions](docs/adr/README.md) | MCP or API, authentication, tier routing, agent framework, our MCP server, entity mapping and investigation guidance |
 | [Gotchas](GOTCHAS.md) | Limits and quirks, with their status and source |
 | [Questions](docs/QUESTIONS.md) | What the spike must answer, the status of each question, and the blocking unknowns |
 | [Experiments](docs/experiments/README.md) | One file per experiment, numbered |

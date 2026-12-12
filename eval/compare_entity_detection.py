@@ -83,7 +83,7 @@ def verdict(fixed: Score, detected: Score) -> str:
 def format_pairs(pairs: EntityPairs) -> str:
     if not pairs:
         return "—"
-    ordered = sorted(pairs, key=lambda pair: (list(EntityType).index(pair[0]), pair[1].lower()))
+    ordered = sorted(pairs, key=lambda pair: (list(EntityType).index(pair[0]), pair[1].lower(), pair[1]))
     return ", ".join(f"`{column}` ({entity_type.value})" for entity_type, column in ordered)
 
 

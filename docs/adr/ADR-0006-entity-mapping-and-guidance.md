@@ -23,9 +23,9 @@ a likely cause (assumed) is that nothing tells the agent what that table's event
 | F1 | ASIM query-time parsers (`_Im_<schema>`) are KQL functions; built-in parsers cover the sources Microsoft supports, custom sources need a parser added by hand | confirmed | [ASIM parsers](https://learn.microsoft.com/azure/sentinel/normalization-parsers-overview), [Manage parsers](https://learn.microsoft.com/azure/sentinel/normalization-manage-parsers) |
 | F2 | Functions, built-in or custom, are not supported in KQL queries against the data lake, so query-time ASIM parsers don't work there | confirmed | [KQL queries on the lake](https://learn.microsoft.com/azure/sentinel/datalake/kql-queries) |
 | F3 | Ingest-time normalization stores events in 12 native `ASim*` tables (or custom tables with an ASIM schema): Microsoft-owned parsers for supported sources, a DCR transformation otherwise | confirmed | [Ingest-time normalization](https://learn.microsoft.com/azure/sentinel/normalization-ingest-time) |
-| F4 | A native `ASim*` table can be moved to the lake tier and read through Graph advanced hunting | unknown | test T1 |
-| F5 | Table and column descriptions can be set on custom tables and are returned by the tables API (the field exists, empty today) | assumed | `az rest …/tables/WindowsSecurityEvents_CL`, 2026-12-11; test T2 |
-| F6 | Column-name patterns find the entity columns of our 20 security sources at least as well as the fixed list | assumed | test T3 |
+| F4 | A native `ASim*` table can be moved to the lake tier and read through Graph advanced hunting | confirmed | T1, [experiment 06](../experiments/06-entity-mapping-tests.md): `ASimNetworkSessionLogs` on `Auxiliary`, rows read through Graph after ~21 min |
+| F5 | Table and column descriptions can be set on custom tables and are returned by the tables API | confirmed | T2, [experiment 06](../experiments/06-entity-mapping-tests.md); Microsoft tables also return standard column descriptions |
+| F6 | Column-name patterns find the entity columns of our 20 security sources at least as well as the fixed list | confirmed | T3, [experiment 06](../experiments/06-entity-mapping-tests.md): 191/209 on 15 real tables (fixed list 21), 10 wrong matches; 23/23 on our sources |
 | F7 | Agent Framework skills load progressively: names and descriptions in the system prompt, the body through a `load_skill` tool, resources through `read_skill_resource` | confirmed | `agent_framework/_skills.py` docstring, Agent Framework core 1.27 |
 
 ## Options considered

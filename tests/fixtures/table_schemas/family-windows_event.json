@@ -1,0 +1,29 @@
+{
+  "table": "windows_event family (WindowsSecurityEvents_CL)",
+  "source": "infra/security-sources.json, family windows_event",
+  "page_date": null,
+  "retrieved": "2026-12-11",
+  "columns": [
+    "TimeGenerated",
+    "ScenarioId",
+    "Computer",
+    "EventID",
+    "Activity",
+    "Account",
+    "LogonType",
+    "IpAddress",
+    "Details"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "Computer"
+    ],
+    "ip": [
+      "IpAddress"
+    ],
+    "user": [
+      "Account"
+    ],
+    "domain": []
+  }
+}

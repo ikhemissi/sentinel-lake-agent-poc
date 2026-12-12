@@ -1,0 +1,69 @@
+{
+  "table": "W3CIISLog",
+  "source": "https://learn.microsoft.com/azure/azure-monitor/reference/tables/w3ciislog",
+  "page_date": "2026-07-27",
+  "retrieved": "2026-12-11",
+  "columns": [
+    "AzureDeploymentID",
+    "_BilledSize",
+    "cIP",
+    "Computer",
+    "Confidence",
+    "csBytes",
+    "csCookie",
+    "csHost",
+    "csMethod",
+    "csReferer",
+    "csUriQuery",
+    "csUriStem",
+    "csUserAgent",
+    "csUserName",
+    "csVersion",
+    "Description",
+    "FirstReportedDateTime",
+    "IndicatorThreatType",
+    "IsActive",
+    "_IsBillable",
+    "LastReportedDateTime",
+    "MaliciousIP",
+    "ManagementGroupName",
+    "RemoteIPCountry",
+    "RemoteIPLatitude",
+    "RemoteIPLongitude",
+    "_ResourceId",
+    "Role",
+    "RoleInstance",
+    "scBytes",
+    "scStatus",
+    "scSubStatus",
+    "scWin32Status",
+    "Severity",
+    "sIP",
+    "SourceSystem",
+    "sPort",
+    "sSiteName",
+    "StorageAccount",
+    "_SubscriptionId",
+    "TimeGenerated",
+    "TimeTaken",
+    "TLPLevel",
+    "Type"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "Computer"
+    ],
+    "ip": [
+      "cIP",
+      "MaliciousIP",
+      "sIP"
+    ],
+    "user": [
+      "csUserName"
+    ],
+    "domain": [
+      "csHost",
+      "csReferer"
+    ]
+  }
+}

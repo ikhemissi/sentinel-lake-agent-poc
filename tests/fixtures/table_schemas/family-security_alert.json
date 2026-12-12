@@ -1,0 +1,31 @@
+{
+  "table": "security_alert family (DarktraceAlerts_CL)",
+  "source": "infra/security-sources.json, family security_alert",
+  "page_date": null,
+  "retrieved": "2026-12-11",
+  "columns": [
+    "TimeGenerated",
+    "ScenarioId",
+    "Vendor",
+    "Product",
+    "AlertName",
+    "Severity",
+    "HostName",
+    "SrcIP",
+    "DstHostName",
+    "Description"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "HostName",
+      "DstHostName"
+    ],
+    "ip": [
+      "SrcIP"
+    ],
+    "user": [],
+    "domain": [
+      "DstHostName"
+    ]
+  }
+}

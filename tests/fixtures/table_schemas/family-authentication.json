@@ -1,0 +1,31 @@
+{
+  "table": "authentication family (CiscoIseAuth_CL, CyberArkPam_CL, ForescoutNac_CL)",
+  "source": "infra/security-sources.json, family authentication",
+  "page_date": null,
+  "retrieved": "2026-12-11",
+  "columns": [
+    "TimeGenerated",
+    "ScenarioId",
+    "Vendor",
+    "Product",
+    "EventType",
+    "Result",
+    "UserName",
+    "SrcHostName",
+    "SrcIP",
+    "TargetResource",
+    "Reason"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "SrcHostName"
+    ],
+    "ip": [
+      "SrcIP"
+    ],
+    "user": [
+      "UserName"
+    ],
+    "domain": []
+  }
+}

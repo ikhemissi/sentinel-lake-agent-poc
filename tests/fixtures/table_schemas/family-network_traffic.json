@@ -1,0 +1,36 @@
+{
+  "table": "network_traffic family (CiscoFirepowerTraffic_CL, JuniperSrxTraffic_CL, FortiGateTraffic_CL, CheckPointTraffic_CL, NetScalerAdc_CL)",
+  "source": "infra/security-sources.json, family network_traffic",
+  "page_date": null,
+  "retrieved": "2026-12-11",
+  "columns": [
+    "TimeGenerated",
+    "ScenarioId",
+    "DeviceVendor",
+    "DeviceProduct",
+    "DeviceAction",
+    "SourceIP",
+    "SourceHostName",
+    "DestinationIP",
+    "DestinationHostName",
+    "DestinationPort",
+    "Protocol",
+    "SentBytes",
+    "ReceivedBytes",
+    "Message"
+  ],
+  "labelled_entity_columns": {
+    "host": [
+      "SourceHostName",
+      "DestinationHostName"
+    ],
+    "ip": [
+      "SourceIP",
+      "DestinationIP"
+    ],
+    "user": [],
+    "domain": [
+      "DestinationHostName"
+    ]
+  }
+}

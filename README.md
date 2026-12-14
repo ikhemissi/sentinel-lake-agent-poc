@@ -1,6 +1,6 @@
 # Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents across the Sentinel Analytics tier and data lake
 
-![Architecture: a Foundry hosted agent with its own identity calls our MCP server on Azure Functions with its own tokens; the server queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
+![Architecture: a Foundry hosted agent with its own identity loads an investigation playbook (skill) for the kind of incident and calls our MCP server on Azure Functions with its own tokens; the server reads the table metadata, queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting, finding entity columns from each table's schema; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
 
 **The question.** Can an AI agent hosted in Microsoft Foundry investigate Microsoft Sentinel incidents on its own
 identity, looking at recent, fast data first and at cheaper long-term data only when it needs to, and what does each

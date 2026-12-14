@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="370" viewBox="0 0 1160 370" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="430" viewBox="0 0 1160 430" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="title desc">
   <title id="title">Sentinel investigation agent: architecture</title>
-  <desc id="desc">A SOC analyst asks a Foundry hosted agent, which uses its own identity. The agent calls our MCP server on Azure Functions and passes its own tokens; the server holds no Sentinel permission. The server's tier router queries the Analytics tier first through the Log Analytics query API, and reaches the Sentinel data lake only when needed, through Microsoft Graph advanced hunting. The Sentinel MCP Triage server also reads the lake, but only with a user token.</desc>
+  <desc id="desc">A SOC analyst asks a Foundry hosted agent, which uses its own identity and loads an investigation playbook (a skill) for the kind of incident. The agent calls our MCP server on Azure Functions and passes its own tokens; the server holds no Sentinel permission. The server reads the table metadata (plans, columns, descriptions), routes each query to the Analytics tier first through the Log Analytics query API, and reaches the Sentinel data lake only when needed, through Microsoft Graph advanced hunting; its lake expansion finds entity columns from each table's schema. The Sentinel MCP Triage server also reads the lake, but only with a user token.</desc>
   <defs>
     <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M0,0 L10,5 L0,10 z" fill="#1f4e79"/>
@@ -11,43 +11,50 @@
   </defs>
 
   <!-- Explicit light background so the image reads the same on GitHub's light and dark themes. -->
-  <rect x="0" y="0" width="1160" height="370" rx="14" fill="#ffffff" stroke="#d0d7de"/>
+  <rect x="0" y="0" width="1160" height="430" rx="14" fill="#ffffff" stroke="#d0d7de"/>
 
   <!-- Analyst -->
-  <circle cx="62" cy="112" r="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="1.5"/>
-  <path d="M38,150 q24,-26 48,0" fill="#e8f1fb" stroke="#1f4e79" stroke-width="1.5"/>
-  <text x="62" y="174" text-anchor="middle" font-size="13" font-weight="600" fill="#1b1f24">SOC analyst</text>
-  <text x="62" y="191" text-anchor="middle" font-size="11" fill="#57606a">asks in plain</text>
-  <text x="62" y="205" text-anchor="middle" font-size="11" fill="#57606a">language</text>
+  <circle cx="62" cy="122" r="16" fill="#e8f1fb" stroke="#1f4e79" stroke-width="1.5"/>
+  <path d="M38,160 q24,-26 48,0" fill="#e8f1fb" stroke="#1f4e79" stroke-width="1.5"/>
+  <text x="62" y="184" text-anchor="middle" font-size="13" font-weight="600" fill="#1b1f24">SOC analyst</text>
+  <text x="62" y="201" text-anchor="middle" font-size="11" fill="#57606a">asks in plain</text>
+  <text x="62" y="215" text-anchor="middle" font-size="11" fill="#57606a">language</text>
 
-  <line x1="100" y1="132" x2="166" y2="132" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="100" y1="142" x2="166" y2="142" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
 
   <!-- Hosted agent -->
-  <rect x="170" y="62" width="230" height="150" rx="12" fill="#0f6cbd"/>
-  <text x="285" y="92" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Hosted agent</text>
-  <text x="285" y="110" text-anchor="middle" font-size="11.5" fill="#dbeafe">Microsoft Foundry · Agent Framework</text>
-  <text x="285" y="138" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">its own agent identity</text>
-  <text x="285" y="156" text-anchor="middle" font-size="11" fill="#dbeafe">Sentinel read roles and</text>
-  <text x="285" y="171" text-anchor="middle" font-size="11" fill="#dbeafe">ThreatHunting.Read.All</text>
-  <text x="285" y="196" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">No user token · no secret</text>
+  <rect x="170" y="40" width="240" height="232" rx="12" fill="#0f6cbd"/>
+  <text x="290" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Hosted agent</text>
+  <text x="290" y="86" text-anchor="middle" font-size="11.5" fill="#dbeafe">Microsoft Foundry · Agent Framework</text>
+  <text x="290" y="110" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">its own agent identity</text>
+  <text x="290" y="126" text-anchor="middle" font-size="11" fill="#dbeafe">Sentinel read roles · hunting read</text>
+  <rect x="186" y="140" width="208" height="76" rx="8" fill="#ffffff"/>
+  <text x="290" y="160" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f3d6e">Skills (playbooks)</text>
+  <text x="290" y="177" text-anchor="middle" font-size="11" fill="#33475b">malicious execution · account activity</text>
+  <text x="290" y="193" text-anchor="middle" font-size="11" fill="#33475b">loaded when the incident matches;</text>
+  <text x="290" y="208" text-anchor="middle" font-size="10.5" fill="#33475b">steer what to look for, and when</text>
+  <text x="290" y="242" text-anchor="middle" font-size="11" fill="#dbeafe">≤ 30 tool calls, 300 s per run</text>
+  <text x="290" y="260" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">No user token · no secret</text>
 
   <!-- Agent to MCP server -->
-  <line x1="400" y1="137" x2="476" y2="137" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="438" y="124" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f3d6e">MCP</text>
-  <text x="438" y="156" text-anchor="middle" font-size="10" fill="#57606a">+ its own</text>
-  <text x="438" y="169" text-anchor="middle" font-size="10" fill="#57606a">tokens</text>
+  <line x1="410" y1="142" x2="476" y2="142" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="443" y="129" text-anchor="middle" font-size="10.5" font-weight="600" fill="#0f3d6e">MCP</text>
+  <text x="443" y="161" text-anchor="middle" font-size="10" fill="#57606a">+ its own</text>
+  <text x="443" y="174" text-anchor="middle" font-size="10" fill="#57606a">tokens</text>
 
   <!-- Our MCP server -->
-  <rect x="480" y="46" width="276" height="196" rx="12" fill="#0b4f8a"/>
-  <text x="618" y="74" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Our MCP server</text>
-  <text x="618" y="92" text-anchor="middle" font-size="11.5" fill="#dbeafe">Azure Functions · no Sentinel permission</text>
-  <rect x="498" y="106" width="240" height="44" rx="8" fill="#ffffff"/>
-  <text x="618" y="124" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f3d6e">Tier router (in code)</text>
-  <text x="618" y="141" text-anchor="middle" font-size="11" fill="#33475b">Analytics first · lake only when needed</text>
-  <rect x="498" y="158" width="240" height="44" rx="8" fill="#ffffff"/>
-  <text x="618" y="176" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f3d6e">expand_to_lake</text>
-  <text x="618" y="193" text-anchor="middle" font-size="10.5" fill="#33475b">host, IP, user or domain · lake-only sources</text>
-  <text x="618" y="226" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">queries with the agent's tokens</text>
+  <rect x="480" y="40" width="276" height="232" rx="12" fill="#0b4f8a"/>
+  <text x="618" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Our MCP server</text>
+  <text x="618" y="86" text-anchor="middle" font-size="11.5" fill="#dbeafe">Azure Functions · no Sentinel permission</text>
+  <rect x="498" y="100" width="240" height="44" rx="8" fill="#ffffff"/>
+  <text x="618" y="118" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f3d6e">Tier router (in code)</text>
+  <text x="618" y="135" text-anchor="middle" font-size="11" fill="#33475b">Analytics first · lake only when needed</text>
+  <rect x="498" y="152" width="240" height="60" rx="8" fill="#ffffff"/>
+  <text x="618" y="170" text-anchor="middle" font-size="12.5" font-weight="600" fill="#0f3d6e">expand_to_lake</text>
+  <text x="618" y="186" text-anchor="middle" font-size="10.5" fill="#33475b">host, IP, user or domain · lake-only tables</text>
+  <text x="618" y="201" text-anchor="middle" font-size="10.5" fill="#33475b">columns from each schema (ASIM, patterns)</text>
+  <text x="618" y="236" text-anchor="middle" font-size="11" fill="#dbeafe">returns rows + tier + table descriptions</text>
+  <text x="618" y="258" text-anchor="middle" font-size="11.5" font-weight="600" fill="#ffffff">queries with the agent's tokens</text>
 
   <!-- Analytics tier -->
   <line x1="756" y1="96" x2="800" y2="74" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
@@ -58,28 +65,35 @@
   <text x="820" y="98" font-size="11" fill="#57606a">Log Analytics query API · role: Log Analytics Reader</text>
 
   <!-- Graph advanced hunting to the lake -->
-  <line x1="756" y1="190" x2="800" y2="190" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
-  <text x="778" y="182" text-anchor="middle" font-size="11" font-weight="700" fill="#0f6cbd">2</text>
-  <rect x="804" y="134" width="330" height="112" rx="10" fill="#f0f6ff" stroke="#0f6cbd" stroke-width="1.5"/>
-  <text x="820" y="158" font-size="13.5" font-weight="700" fill="#0f3d6e">Sentinel data lake</text>
-  <text x="820" y="176" font-size="11.5" fill="#33475b">lake-only: firewalls, DNS, network access,</text>
-  <text x="820" y="191" font-size="11.5" fill="#33475b">syslog, archives · a copy of Analytics data</text>
-  <text x="820" y="212" font-size="11.5" font-weight="600" fill="#0f3d6e">through Microsoft Graph advanced hunting</text>
-  <text x="820" y="229" font-size="11" fill="#57606a">app permission: ThreatHunting.Read.All</text>
+  <line x1="756" y1="182" x2="800" y2="182" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="778" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#0f6cbd">2</text>
+  <rect x="804" y="126" width="330" height="112" rx="10" fill="#f0f6ff" stroke="#0f6cbd" stroke-width="1.5"/>
+  <text x="820" y="150" font-size="13.5" font-weight="700" fill="#0f3d6e">Sentinel data lake</text>
+  <text x="820" y="168" font-size="11.5" fill="#33475b">lake-only: firewalls, DNS, network access,</text>
+  <text x="820" y="183" font-size="11.5" fill="#33475b">syslog, archives, ASIM tables · a copy of Analytics</text>
+  <text x="820" y="204" font-size="11.5" font-weight="600" fill="#0f3d6e">through Microsoft Graph advanced hunting</text>
+  <text x="820" y="221" font-size="11" fill="#57606a">app permission: ThreatHunting.Read.All</text>
+
+  <!-- Table metadata -->
+  <line x1="756" y1="250" x2="800" y2="278" stroke="#1f4e79" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="804" y="256" width="330" height="62" rx="10" fill="#f6f8fa" stroke="#0f6cbd" stroke-width="1.5"/>
+  <text x="820" y="279" font-size="13.5" font-weight="700" fill="#0f3d6e">Table metadata</text>
+  <text x="820" y="297" font-size="11.5" fill="#33475b">plan (tier), retention, columns, descriptions</text>
+  <text x="820" y="312" font-size="11" fill="#57606a">Tables API · role: Log Analytics Reader</text>
 
   <!-- Sentinel MCP Triage, user token only -->
-  <rect x="170" y="280" width="290" height="62" rx="10" fill="#ffffff" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <text x="315" y="304" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3d444d">Sentinel MCP server (Triage)</text>
-  <text x="315" y="322" text-anchor="middle" font-size="11" fill="#57606a">reads the lake with a user token only;</text>
-  <text x="315" y="336" text-anchor="middle" font-size="11" fill="#57606a">rejects app-only tokens (401)</text>
-  <path d="M62,212 L62,311 L166,311" fill="none" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-grey)"/>
-  <text x="70" y="300" font-size="10.5" fill="#57606a">analyst, signed in</text>
-  <path d="M460,311 L900,311 L900,250" fill="none" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-grey)"/>
+  <rect x="170" y="340" width="290" height="62" rx="10" fill="#ffffff" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="315" y="364" text-anchor="middle" font-size="12.5" font-weight="600" fill="#3d444d">Sentinel MCP server (Triage)</text>
+  <text x="315" y="382" text-anchor="middle" font-size="11" fill="#57606a">reads the lake with a user token only;</text>
+  <text x="315" y="396" text-anchor="middle" font-size="11" fill="#57606a">rejects app-only tokens (401)</text>
+  <path d="M62,222 L62,371 L166,371" fill="none" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-grey)"/>
+  <text x="70" y="360" font-size="10.5" fill="#57606a">analyst, signed in</text>
+  <path d="M460,371 L782,371 L782,230 L800,230" fill="none" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrow-grey)"/>
 
   <!-- Legend -->
-  <line x1="940" y1="286" x2="970" y2="286" stroke="#1f4e79" stroke-width="2"/>
-  <text x="978" y="290" font-size="11" fill="#33475b">agent's own identity</text>
-  <line x1="940" y1="308" x2="970" y2="308" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4"/>
-  <text x="978" y="312" font-size="11" fill="#33475b">user token (comparison)</text>
-  <text x="940" y="336" font-size="10.5" fill="#57606a">Each query traced: tier and reason.</text>
+  <line x1="940" y1="350" x2="970" y2="350" stroke="#1f4e79" stroke-width="2"/>
+  <text x="978" y="354" font-size="11" fill="#33475b">agent's own identity</text>
+  <line x1="940" y1="372" x2="970" y2="372" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="978" y="376" font-size="11" fill="#33475b">user token (comparison)</text>
+  <text x="940" y="400" font-size="10.5" fill="#57606a">Each query traced: tier and reason.</text>
 </svg>

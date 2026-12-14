@@ -16,7 +16,7 @@
 | Q2.2 | How good are the answers, graded by code against expected facts per question, and do table descriptions and incident-type skills improve them ([ADR-0006](adr/ADR-0006-entity-mapping-and-guidance.md), tests T1–T3)? | [06](experiments/06-entity-mapping-tests.md), [07](experiments/07-descriptions-and-skills.md) | **answered for the test data:** descriptions alone changed nothing; with two incident-type skills, every expected fact in Q5 and Q6 in all runs (from 0.67 and 0.83), at the same or lower cost |
 | Q2.3 | What does a lake query cost, measured on the billing meter, on a larger lake-only volume (about 10 GB)? | [08](experiments/08-lake-query-cost.md) | in progress: 10 GB loaded; query days 2026-12-15 and 16, meter read on 17 |
 | Q2.4 | How does the agent behave with 5 investigations at once, on the same 50k tokens-per-minute deployment? | — | open |
-| Q2.5 | Which parts can be reached privately (private endpoints, virtual network), and which stay public? | — | open |
+| Q2.5 | Which parts can be reached privately (private endpoints, virtual network), and which stay public? | [ADR-0007](adr/ADR-0007-network-isolation.md) | in progress: perimeter in transition mode around 5 resources (2026-12-14); enforcement tests I1–I3 on Thursday |
 
 Status: `open`, `answered`, `partly answered`, `unanswered` (with what blocked it).
 

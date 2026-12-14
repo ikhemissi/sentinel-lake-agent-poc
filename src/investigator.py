@@ -6,8 +6,9 @@ the lake (ADR-0001) with them. The model is called in Foundry with the same iden
 import logging
 import os
 from functools import cache
+from pathlib import Path
 
-from agent_framework import Agent, FunctionInvocationConfiguration, MCPStreamableHTTPTool
+from agent_framework import Agent, FunctionInvocationConfiguration, MCPStreamableHTTPTool, SkillsProvider
 from agent_framework.foundry import FoundryChatClient
 from agent_framework.observability import enable_instrumentation
 from agent_framework_foundry_hosting import ResponsesHostServer
@@ -17,13 +18,12 @@ from azure.monitor.opentelemetry import configure_azure_monitor
 from sentinel_agent.pass_through import TOKEN_HEADERS
 
 INSTRUCTIONS = """You are a security analyst's assistant investigating Microsoft Sentinel incidents.
-- Start from the incident: query SecurityIncident (and SecurityAlert for its alerts), then the events behind it.
-- Analytics first: incidents, alerts and the Analytics-tier tables. When that evidence doesn't explain what happened
-  (where a process connected, what a script contained, what else the host or user did), call expand_to_lake for the
-  main host and user, then for any domain or IP you found, and give the reason. Query a lake table directly with
-  run_query only for a follow-up the expansion's rows don't answer.
-- Use list_tables to find tables; use run_query to query them in KQL. You choose the table and the query; the tool
-  decides whether it runs on the Analytics tier or the data lake, and tells you which, and why.
+- If one of your skills matches the incident or question, load it first and follow it.
+- Analytics first: incidents, alerts and the Analytics-tier tables. When that evidence doesn't explain what happened,
+  call expand_to_lake for the host, user, domain or IP, and give the reason.
+- Use list_tables to find tables (their descriptions say what they hold); use run_query to query them in KQL. You
+  choose the table and the query; the tool decides whether it runs on the Analytics tier or the data lake, and tells
+  you which, and why. Read the table and column descriptions returned with the rows.
 - Keep queries small: project the columns you need, use take or summarize.
 - In your answer, say for each piece of evidence which tier it came from. Quote scripts and command lines exactly.
 - If a query fails or returns nothing, say so; never invent evidence."""
@@ -65,6 +65,20 @@ RUN_LIMITS = FunctionInvocationConfiguration(max_function_calls=30, max_duration
 MODEL_MAX_RETRIES = 6
 
 
+# Investigation playbooks per incident type (ADR-0006): text only, no scripts; loaded by the model when it needs one.
+SKILLS_FOLDER = Path(__file__).parent / "skills"
+
+
+def investigation_skills() -> SkillsProvider:
+    # A hosted agent has no one to approve tool calls: the two read-only skill tools run without approval.
+    return SkillsProvider.from_paths(
+        SKILLS_FOLDER,
+        script_extensions=(),
+        disable_load_skill_approval=True,
+        disable_read_skill_resource_approval=True,
+    )
+
+
 def create_agent() -> Agent:
     model = FoundryChatClient(
         project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
@@ -78,6 +92,7 @@ def create_agent() -> Agent:
         name="sentinel-investigator",
         instructions=INSTRUCTIONS,
         tools=[sentinel_tools()],
+        context_providers=[investigation_skills()],
     )
 
 

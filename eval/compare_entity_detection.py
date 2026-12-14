@@ -1,4 +1,4 @@
-"""Compares entity column detection (src/sentinel_agent/entity_columns.py) with the fixed list (ENTITY_COLUMNS) on the
+"""Compares entity column detection (src/sentinel_agent/entity_columns.py) with the fixed list (FIXED_ENTITY_COLUMNS) on the
 recorded table schemas, against entity columns labelled by hand, for ADR-0006 test T3. Writes
 eval/results/entity-detection-T3.md; no Azure access.
 Usage: PYTHONPATH=src uv run python eval/compare_entity_detection.py
@@ -8,8 +8,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from sentinel_agent.entity_columns import detect_entity_columns
-from sentinel_agent.lake_expansion import ENTITY_COLUMNS, EntityType
+from sentinel_agent.entity_columns import FIXED_ENTITY_COLUMNS, EntityType, detect_entity_columns
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SCHEMAS_DIR = REPOSITORY / "tests" / "fixtures" / "table_schemas"
@@ -51,7 +50,7 @@ def fixed_list_columns(columns: tuple[str, ...]) -> dict[EntityType, tuple[str, 
     """What `matching_tables` in lake_expansion.py would search in this schema."""
     return {
         entity_type: tuple(column for column in columns if column in fixed_columns)
-        for entity_type, fixed_columns in ENTITY_COLUMNS.items()
+        for entity_type, fixed_columns in FIXED_ENTITY_COLUMNS.items()
     }
 
 

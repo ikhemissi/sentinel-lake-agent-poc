@@ -22,6 +22,7 @@ from sentinel_agent.tier_router import RoutedPart, TierRouter
 
 MAX_ROWS_FOR_MODEL = 50
 MAX_CELL_CHARACTERS = 4000
+MAX_DESCRIPTION_CHARACTERS = 200
 tracer = trace.get_tracer("sentinel_agent.investigation")
 
 
@@ -41,15 +42,7 @@ class InvestigationTools:
     def list_tables(self, name_contains: str = "") -> list[dict]:
         """Tables whose name contains the text, with their tier and retentions."""
         matches = [table for name, table in sorted(self._catalog.items()) if name_contains.lower() in name.lower()]
-        return [
-            {
-                "table": table.name,
-                "tier": Tier.LAKE.value if table.is_lake_only else Tier.ANALYTICS.value,
-                "analytics_retention_days": table.analytics_retention_days,
-                "total_retention_days": table.total_retention_days,
-            }
-            for table in matches[:MAX_ROWS_FOR_MODEL]
-        ]
+        return [table_summary(table) for table in matches[:MAX_ROWS_FOR_MODEL]]
 
     def run_query(self, table: str, kql: str, lookback_hours: float = 24, purpose: str = "") -> dict:
         end = self._now()
@@ -57,8 +50,10 @@ class InvestigationTools:
         parts = self._router.plan(request)
         results = [self._run(part.request, part.decision) for part in parts]
         if len(parts) == 1:
-            return describe(parts[0].decision, results[0])
-        return describe_split(parts, results)
+            answer = describe(parts[0].decision, results[0])
+        else:
+            answer = describe_split(parts, results)
+        return answer | table_notes(self._catalog.get(table), answer["columns"])
 
     def expand_to_lake(self, entity_type: str, value: str, lookback_hours: float = 24, reason: str = "") -> dict:
         """Counts the entity's rows in every lake-only table that can mention it, then returns the latest rows of the
@@ -80,7 +75,8 @@ class InvestigationTools:
         evidence = {}
         for match in [match for match in matches if hits.get(match.table)][:MAX_TABLES_WITH_DETAILS]:
             decision_request, decision = lake_request(match.table, detail_query(match, safe_value))
-            evidence[match.table] = describe(decision, self._run(decision_request, decision))
+            result = describe(decision, self._run(decision_request, decision))
+            evidence[match.table] = result | table_notes(self._catalog.get(match.table), result["columns"])
         return {"checked_tables": [match.table for match in matches], "hits": hits, "evidence": evidence}
 
     def _run(self, request: QueryRequest, decision: RouteDecision) -> QueryResult:
@@ -96,6 +92,37 @@ class InvestigationTools:
             span.set_attribute("query.bytes", result.bytes_returned)
             span.set_attribute("query.latency_ms", result.latency_ms)
             return result
+
+
+def table_summary(table: TableInfo) -> dict:
+    summary = {
+        "table": table.name,
+        "tier": Tier.LAKE.value if table.is_lake_only else Tier.ANALYTICS.value,
+        "analytics_retention_days": table.analytics_retention_days,
+        "total_retention_days": table.total_retention_days,
+    }
+    if table.description:
+        summary["description"] = table.description[:MAX_DESCRIPTION_CHARACTERS]
+    return summary
+
+
+def table_notes(table: TableInfo | None, result_columns: list[str]) -> dict:
+    """The table's description and those of the result's columns, from the workspace's table metadata (ADR-0006), so
+    the model reads the rows with the facts their source documents (e.g. what an event ID means). Kept short: only the
+    columns in the result, each description cut to MAX_DESCRIPTION_CHARACTERS."""
+    if table is None:
+        return {}
+    notes = {}
+    if table.description:
+        notes["table_description"] = table.description[:MAX_DESCRIPTION_CHARACTERS]
+    column_notes = {
+        column: table.column_descriptions[column][:MAX_DESCRIPTION_CHARACTERS]
+        for column in result_columns
+        if column in table.column_descriptions
+    }
+    if column_notes:
+        notes["column_descriptions"] = column_notes
+    return notes
 
 
 def describe(decision: RouteDecision, result: QueryResult) -> dict:

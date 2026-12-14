@@ -2,8 +2,23 @@
 no code change (ADR-0006, test T3): ASIM field names first, then column-name patterns for tables that aren't ASIM."""
 
 import re
+from enum import StrEnum
 
-from sentinel_agent.lake_expansion import EntityType
+
+class EntityType(StrEnum):
+    HOST = "host"
+    IP = "ip"
+    USER = "user"
+    DOMAIN = "domain"
+
+
+# The fixed list used before ADR-0006, kept only as the baseline of the T3 comparison (eval/compare_entity_detection.py).
+FIXED_ENTITY_COLUMNS = {
+    EntityType.HOST: ("SourceHostName", "SrcHostName", "HostName", "Computer", "DeviceName"),
+    EntityType.IP: ("SourceIP", "SrcIP", "DestinationIP", "HostIP", "IpAddress", "ResponseIP"),
+    EntityType.USER: ("UserName", "AccountName", "Account", "Recipient"),
+    EntityType.DOMAIN: ("DestinationHostName", "QueryName", "DstHostName", "RequestURL"),
+}
 
 # ASIM field names that hold each kind of entity, from the ASIM schemas (logical types Hostname, FQDN, IP address,
 # Username, Domain and URL; `Dvc`, `Src` and `Dst` are aliases that hold a hostname or an IP address):

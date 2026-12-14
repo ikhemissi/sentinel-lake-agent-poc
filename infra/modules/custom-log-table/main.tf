@@ -17,15 +17,20 @@ resource "azapi_resource" "table" {
       plan                 = var.plan
       totalRetentionInDays = var.total_retention_days
       schema = {
-        name = var.table_name
+        name        = var.table_name
+        description = var.description == "" ? null : var.description
         # The table API spells the type "dateTime"; the data collection rule spells it "datetime".
         columns = [for column in var.columns : {
-          name = column.name
-          type = column.type == "datetime" ? "dateTime" : column.type
+          name        = column.name
+          type        = column.type == "datetime" ? "dateTime" : column.type
+          description = column.description
         }]
       }
     }
   }
+
+  # Leaves out descriptions that aren't set instead of sending them as null.
+  ignore_null_property = true
 }
 
 resource "azapi_resource" "rule" {
@@ -39,7 +44,8 @@ resource "azapi_resource" "rule" {
     kind = "Direct"
     properties = {
       streamDeclarations = {
-        (local.stream_name) = { columns = var.columns }
+        # Descriptions belong to the table, not to the rule's stream.
+        (local.stream_name) = { columns = [for column in var.columns : { name = column.name, type = column.type }] }
       }
       destinations = {
         logAnalytics = [{ name = "workspace", workspaceResourceId = var.workspace_id }]

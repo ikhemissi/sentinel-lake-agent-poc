@@ -5,8 +5,7 @@ import json
 import unittest
 from pathlib import Path
 
-from sentinel_agent.entity_columns import detect_entity_columns
-from sentinel_agent.lake_expansion import ENTITY_COLUMNS, EntityType
+from sentinel_agent.entity_columns import FIXED_ENTITY_COLUMNS, EntityType, detect_entity_columns
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 SCHEMAS_DIR = REPOSITORY / "tests" / "fixtures" / "table_schemas"
@@ -109,7 +108,7 @@ class FixedListTests(unittest.TestCase):
             with self.subTest(family=family):
                 found = detect_entity_columns(columns)
 
-                for entity_type, fixed_columns in ENTITY_COLUMNS.items():
+                for entity_type, fixed_columns in FIXED_ENTITY_COLUMNS.items():
                     expected = {column for column in fixed_columns if column in columns}
                     self.assertTrue(expected <= set(found[entity_type]), entity_type)
 

@@ -19,8 +19,14 @@ variable "plan" {
 }
 
 variable "columns" {
-  description = "Columns as the data collection rule declares them: name and type (datetime, string, int, long, real, boolean, dynamic). Include TimeGenerated."
-  type        = list(object({ name = string, type = string }))
+  description = "Columns as the data collection rule declares them: name and type (datetime, string, int, long, real, boolean, dynamic), and optionally what the column holds (set on the table only). Include TimeGenerated."
+  type        = list(object({ name = string, type = string, description = optional(string) }))
+}
+
+variable "description" {
+  description = "What the table holds, in the workspace's table metadata, read by the tools that query it (ADR-0006). Empty: none."
+  type        = string
+  default     = ""
 }
 
 variable "total_retention_days" {

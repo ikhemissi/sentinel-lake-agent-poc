@@ -10,6 +10,7 @@ locals {
 module "scenario_process_events" {
   source               = "./modules/custom-log-table"
   table_name           = "ScenarioProcessEvents_CL"
+  description          = "Process creation events of the endpoints (DeviceProcessEvents layout): the process, its command line and its parent; one row per process start."
   plan                 = "Analytics"
   total_retention_days = 180
   rule_name            = "dcr-scnproc-${local.token}"
@@ -33,6 +34,7 @@ module "scenario_process_events" {
 module "scenario_script_archive" {
   source               = "./modules/custom-log-table"
   table_name           = "ScenarioScriptArchive_CL"
+  description          = "Archive of script contents collected from endpoints: the script's path and full text, kept for investigations."
   plan                 = "Auxiliary"
   rule_name            = "dcr-scnscript-${local.token}"
   workspace_id         = azurerm_log_analytics_workspace.sentinel.id
@@ -109,6 +111,7 @@ output "SCENARIO_SCRIPT_STREAM_NAME" { value = module.scenario_script_archive.st
 module "scenario_network_sessions" {
   source               = "./modules/custom-log-table"
   table_name           = "ScenarioNetworkSessions_CL"
+  description          = "Network sessions of the endpoints (DeviceNetworkEvents layout): remote IP, port, URL and bytes per connection."
   plan                 = "Auxiliary"
   rule_name            = "dcr-scnnet-${local.token}"
   workspace_id         = azurerm_log_analytics_workspace.sentinel.id

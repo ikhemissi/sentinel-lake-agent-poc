@@ -18,6 +18,10 @@ class TableInfo:
     analytics_retention_days: int
     total_retention_days: int
     columns: tuple[str, ...] = field(default=())
+    # What the table and its columns hold, as written in the workspace's table metadata (ADR-0006): facts the model
+    # needs to read the rows, such as "EventID 4624 is a successful logon".
+    description: str = ""
+    column_descriptions: dict[str, str] = field(default_factory=dict)
 
     @property
     def is_lake_only(self) -> bool:
@@ -34,6 +38,8 @@ def parse_tables(response: dict) -> dict[str, TableInfo]:
             analytics_retention_days=properties.get("retentionInDays", 0),
             total_retention_days=properties.get("totalRetentionInDays", 0),
             columns=column_names(properties.get("schema", {})),
+            description=properties.get("schema", {}).get("description") or "",
+            column_descriptions=column_descriptions(properties.get("schema", {})),
         )
         catalog[info.name] = info
     return catalog
@@ -42,6 +48,11 @@ def parse_tables(response: dict) -> dict[str, TableInfo]:
 def column_names(schema: dict) -> tuple[str, ...]:
     columns = schema.get("columns", []) + schema.get("standardColumns", [])
     return tuple(column["name"] for column in columns)
+
+
+def column_descriptions(schema: dict) -> dict[str, str]:
+    columns = schema.get("columns", []) + schema.get("standardColumns", [])
+    return {column["name"]: column["description"] for column in columns if column.get("description")}
 
 
 def load_catalog(workspace_resource_id: str, get_token: TokenProvider) -> dict[str, TableInfo]:

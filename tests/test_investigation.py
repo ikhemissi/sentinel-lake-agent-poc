@@ -17,6 +17,22 @@ CATALOG = {
     "FirewallTraffic_CL": TableInfo("FirewallTraffic_CL", "Auxiliary", 30, 365, ("TimeGenerated", "SourceHostName")),
     "Dns_CL": TableInfo("Dns_CL", "Auxiliary", 30, 365, ("TimeGenerated", "SrcHostName", "QueryName")),
     "Backup_CL": TableInfo("Backup_CL", "Auxiliary", 30, 365, ("TimeGenerated", "JobId")),
+    "ASimNetworkSessionLogs": TableInfo(
+        "ASimNetworkSessionLogs",
+        "Auxiliary",
+        0,
+        90,
+        ("TimeGenerated", "EventSchemaVersion", "SrcHostname", "DstIpAddr"),
+    ),
+    "WindowsEvents_CL": TableInfo(
+        "WindowsEvents_CL",
+        "Analytics",
+        90,
+        180,
+        ("TimeGenerated", "EventID", "Computer"),
+        description="Windows security events",
+        column_descriptions={"EventID": "4624 is a successful logon", "Computer": "The host"},
+    ),
 }
 
 
@@ -87,6 +103,14 @@ class RunQueryTests(unittest.TestCase):
         request = analytics.requests[0]
         self.assertEqual((request.end - request.start).total_seconds(), 48 * 3600)
 
+    def test_answer_carries_the_table_description_and_those_of_the_result_columns(self):
+        tools, _, _ = make_tools(lambda _: (["EventID"], [[4624]]), no_rows)
+
+        answer = tools.run_query("WindowsEvents_CL", "WindowsEvents_CL | project EventID")
+
+        self.assertEqual(answer["table_description"], "Windows security events")
+        self.assertEqual(answer["column_descriptions"], {"EventID": "4624 is a successful logon"})
+
     def test_long_results_are_cut_for_the_model(self):
         long_cell = "a" * (MAX_CELL_CHARACTERS + 10)
         tools, _, _ = make_tools(lambda _: (["x"], [[long_cell]] * (MAX_ROWS_FOR_MODEL + 5)), no_rows)
@@ -110,8 +134,15 @@ class ExpandToLakeTests(unittest.TestCase):
 
         answer = tools.expand_to_lake("host", "fin-ws-042", reason="no network evidence")
 
-        self.assertEqual(answer["checked_tables"], ["Dns_CL", "FirewallTraffic_CL"])
+        self.assertEqual(answer["checked_tables"], ["ASimNetworkSessionLogs", "Dns_CL", "FirewallTraffic_CL"])
         self.assertEqual(len(analytics.requests), 0)
+
+    def test_an_asim_table_is_searched_by_its_asim_columns(self):
+        tools, _, lake = make_tools(no_rows, lake_with_firewall_hits)
+
+        tools.expand_to_lake("host", "fin-ws-042")
+
+        self.assertIn('SrcHostname has "fin-ws-042"', lake.requests[0].kql)
 
     def test_one_count_query_then_details_only_for_tables_with_hits(self):
         tools, _, lake = make_tools(no_rows, lake_with_firewall_hits)

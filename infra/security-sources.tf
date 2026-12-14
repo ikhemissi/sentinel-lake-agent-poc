@@ -23,6 +23,7 @@ module "security_sources" {
   tags                 = local.tags
   publisher_object_ids = local.scenario_publishers
   columns              = local.security_sources_file.families[each.value.family]
+  description          = each.value.description
 }
 
 # One value for the loader: per source key, where and how to send its rows.

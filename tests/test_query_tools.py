@@ -105,6 +105,32 @@ class TableCatalogTests(unittest.TestCase):
 
         self.assertEqual(parse_tables(body)["Dns_CL"].columns, ("QueryName", "TenantId"))
 
+    def test_table_and_column_descriptions_are_kept(self):
+        body = {
+            "value": [
+                {
+                    "name": "WindowsSecurityEvents_CL",
+                    "properties": {
+                        "schema": {
+                            "description": "Windows security events; EventID 4624 is a successful logon",
+                            "columns": [
+                                {"name": "EventID", "type": "int", "description": "4624 logon, 4688 process created"},
+                                {"name": "Computer", "type": "string"},
+                            ],
+                            "standardColumns": [{"name": "TenantId", "type": "guid", "description": "The workspace"}],
+                        }
+                    },
+                }
+            ]
+        }
+
+        table = parse_tables(body)["WindowsSecurityEvents_CL"]
+
+        self.assertEqual(table.description, "Windows security events; EventID 4624 is a successful logon")
+        self.assertEqual(
+            table.column_descriptions, {"EventID": "4624 logon, 4688 process created", "TenantId": "The workspace"}
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

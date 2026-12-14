@@ -1,6 +1,6 @@
 # ADR-0006 — Where entity mapping and investigation guidance live as tables and incident types grow
 
-**Status:** proposed · **Date:** 2026-12-11
+**Status:** accepted (2026-12-14, after experiments 06 and 07) · **Date:** 2026-12-11
 
 ## Context
 

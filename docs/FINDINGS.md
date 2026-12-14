@@ -44,7 +44,7 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 
 ### Q1.4 — Which limits and quirks matter for a production design?
 
-**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (36 entries, each with its source):
+**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (38 entries, each with its source):
 
 | Area | What matters | Design consequence |
 |---|---|---|
@@ -72,14 +72,19 @@ match the Agent Framework hosting package with MCP SDK 2.x.
 
 ### Q2.2 — How good are the answers, and do table descriptions and incident-type skills improve them?
 
-**Partly answered** ([06](experiments/06-entity-mapping-tests.md)). Graded by code against expected facts taken from the
+**Answered for the test data** ([06](experiments/06-entity-mapping-tests.md), [07](experiments/07-descriptions-and-skills.md)). Graded by code against expected facts taken from the
 test data generators, the agent of experiment 05 finds every expected fact on the incident, process and destination
 questions (median 1.00 on Q1–Q4), and misses facts whose meaning lives in a table's events: the Windows logon on the
 user-activity question (Q5, median 0.67; one answer said there was none) and the Windows events and email delivery on
 the cross-source question (Q6, median 0.83). The tests behind [ADR-0006](adr/ADR-0006-entity-mapping-and-guidance.md)
 passed: a native ASIM table can be lake-only and is read through Graph advanced hunting; table and column descriptions
 round-trip through the tables API; column-name patterns found 191 of 209 entity columns on 15 real Sentinel tables, where
-the fixed list found 21, with 10 wrong matches. Whether descriptions and skills close the gaps is the next run.
+the fixed list found 21, with 10 wrong matches. Built in, one change at a time on fresh data: table and column
+descriptions alone left the gaps as they were; adding two text-only skills (malicious execution, account activity)
+found every expected fact in Q5 and Q6 in all 3 runs, and made the account question cheaper and faster (2 lake queries
+instead of 22, 93 s instead of 132 s); the reference question became slower (221 s) as its playbook checks more
+sources. The facts and playbooks were written by people who know the scenario: an upper bound, to retest on questions
+the playbooks weren't written for.
 
 ## What we would do differently
 

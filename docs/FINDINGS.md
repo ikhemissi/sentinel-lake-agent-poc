@@ -44,7 +44,7 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 
 ### Q1.4 — Which limits and quirks matter for a production design?
 
-**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (38 entries, each with its source):
+**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (39 entries, each with its source):
 
 | Area | What matters | Design consequence |
 |---|---|---|

@@ -8,8 +8,8 @@ A step-by-step script to show the results, written so that someone else can run 
 - [ ] Defender portal: Settings → Microsoft Sentinel → SIEM workspaces shows the workspace **Connected** and **Primary**.
 - [ ] VS Code: the Sentinel MCP server `https://sentinel.microsoft.com/mcp/triage` is added and signed in; `FetchAdvancedHuntingTablesOverview` answers.
 - [ ] Test data loaded at least **2 hours** before the demo (new tables and lake data take 90 to 120 minutes, G5).
-- [ ] MCP server warm: run `PYTHONPATH=src uv run python src/06_smoke_mcp_server.py` a few minutes before (a cold start adds 8 to 11 s).
-- [ ] Test data loaded at least 2 hours before: `src/02_load_scenario.py`, `04_load_network_sessions.py`, `05_load_security_sources.py`.
+- [ ] MCP server warm: run `PYTHONPATH=services/mcp-server:scripts/checks uv run python scripts/checks/check_mcp_server.py` a few minutes before (a cold start adds 8 to 11 s).
+- [ ] Test data loaded at least 2 hours before: `scripts/test-data/load_scenario.py`, `04_load_network_sessions.py`, `05_load_security_sources.py`.
 
 ## Steps
 

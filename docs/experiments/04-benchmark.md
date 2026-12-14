@@ -49,7 +49,7 @@ Median (min–max) over 3 runs ([REPORT](../../eval/results/REPORT-20261211T1003
 The agent now bounds every run: at most **30 tool calls** and **300 s** of tool loop (Agent Framework
 `max_function_calls`, `max_duration_seconds`; when reached, the model must answer with what it has), and the model
 client retries a rate-limited call **6 times** instead of the SDK's default 2, honouring `Retry-After`
-([investigator.py](../../src/investigator.py)).
+([investigator.py](../../services/agent/investigator.py)).
 
 Q5 rerun 3 times ([REPORT](../../eval/results/REPORT-20261211T1119Z.md)): **3 of 3 completed**, median **55 s** (46–135),
 2 lake queries (2–27), 14,926 input tokens, **$0.0025** (before: 172 s, 29 lake queries, $0.0074, 1 failure in 3).

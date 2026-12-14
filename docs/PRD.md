@@ -64,7 +64,7 @@ generated data later, through the same loader.
 | `docs/PRD.md` | This document |
 | `docs/adr/` | MCP or API, authentication model, routing logic, agent framework |
 | `infra/` | Terraform and the `azd` configuration |
-| `src/` | The agent, the Analytics tool, the lake tools (Graph advanced hunting; Triage MCP for comparison), the tier router, telemetry |
+| `services/`, `scripts/`, `eval/` | The agent and the MCP server (tools, tier router, telemetry); the scripts that load test data and check the services; the benchmark (layout since 2026-12-14, see the README) |
 | `tools/datagen/` | The synthetic log generator and loader |
 | `eval/` | The query set, the benchmark runner, the cost and latency report |
 | `GOTCHAS.md` | Limits and quirks |

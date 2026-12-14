@@ -159,16 +159,16 @@ Steps:
 3. Check the Sentinel MCP **Triage** collection in VS Code: **MCP: Add Server → HTTP →**
    `https://sentinel.microsoft.com/mcp/triage`, sign in, ask *"List the advanced hunting tables"*. The Data exploration
    collection and the lake KQL API answer `TenantNotFound` for these tenants ([G18](GOTCHAS.md)).
-4. Test data: `azd env get-values > .env`, then `PYTHONPATH=src uv run python src/00_send_lake_probe.py` (lake probe)
-   and `PYTHONPATH=src uv run python src/02_load_scenario.py` (incident XYZ001), then
-   `src/04_load_network_sessions.py` (its network sessions, lake only) and `src/05_load_security_sources.py`
+4. Test data: `azd env get-values > .env`, then `PYTHONPATH=services/mcp-server:scripts/test-data:scripts/checks uv run python archive/send_lake_probe.py` (lake probe)
+   and `PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py` (incident XYZ001), then
+   `scripts/test-data/load_network_sessions.py` (its network sessions, lake only) and `scripts/test-data/load_security_sources.py`
    (20 security sources with the XYZ001 trail). New lake tables take about 90 minutes
    to become queryable ([G5](GOTCHAS.md)).
 5. Deploy the MCP server, then the agent: `azd deploy sentinel-mcp-server`, then `azd deploy sentinel-investigator`.
    The agent's postdeploy hook grants the agent identity its roles, including the Graph permission
    `ThreatHunting.Read.All` (needs Global Administrator or Privileged Role Administrator), and lets it call the MCP
    server (its app role and allowed client id). Ask it: `azd ai agent invoke sentinel-investigator "<question>"`.
-   Check the MCP server alone as the deployer: `PYTHONPATH=src uv run python src/06_smoke_mcp_server.py` (lake calls
+   Check the MCP server alone as the deployer: `PYTHONPATH=services/mcp-server:scripts/checks uv run python scripts/checks/check_mcp_server.py` (lake calls
    answer 403 for a user token, [G23](GOTCHAS.md)).
 
 ## Environment
@@ -191,13 +191,26 @@ Later changes: `azd provision --preview`, read the plan, then `azd provision`. I
 Tear it down when the spike ends: `azd down --purge`. Before that, the hunting test app ([hunting-test-app.tf](infra/hunting-test-app.tf)) can be removed on its own: delete the file, then `azd provision`. It deletes the SIEM workspace and its tables; the tenant's Defender
 settings stay. Whether the lake's billing switch ends with the workspace is not documented (assumption: yes).
 
+## Repository layout
+
+| Folder | What it is | Read |
+|---|---|---|
+| [services/agent](services/agent) | The hosted agent: instructions, skills, MCP client with its own tokens | [README](services/agent/README.md) |
+| [services/mcp-server](services/mcp-server) | The MCP server: tier router, lake expansion, table catalogue, query clients | [README](services/mcp-server/README.md) |
+| [scripts/test-data](scripts/test-data) | Loads the synthetic test data (scenario XYZ001, 20 sources, 10 GB lake volume) | [README](scripts/test-data/README.md) |
+| [scripts/checks](scripts/checks) | Checks of the query clients and the MCP server; the lake-cost query sets | [README](scripts/checks/README.md) |
+| [eval](eval) | Benchmark, cost report, answer grading, entity-detection comparison | [README](eval/README.md) |
+| [infra](infra) | One Terraform root, deployed with azd | [README](infra/README.md) |
+| [tests/contracts](tests/contracts) | What the two services must agree on (token header names) | — |
+| [archive](archive) | One-off probes from the first experiments, kept for the record | [README](archive/README.md) |
+
 ## Run the scripts, tests and benchmark
 
 ```bash
 uv sync
-azd env get-values > .env                                 # settings for the scripts
-PYTHONPATH=src uv run python src/<script>.py
-PYTHONPATH=src uv run python -m unittest discover -s tests # unit tests, no Azure call
-PYTHONPATH=src uv run python eval/run_benchmark.py         # benchmark against the deployed agent
-PYTHONPATH=src uv run python eval/build_report.py <stamp>  # report from telemetry, ~5 min after the runs
+azd env get-values > .env           # settings for the scripts
+bash scripts/check.sh               # lint and every folder's unit tests, no Azure call
+PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py   # see each folder's README
+PYTHONPATH=services/mcp-server:eval uv run python eval/run_benchmark.py          # benchmark against the deployed agent
+PYTHONPATH=services/mcp-server:eval uv run python eval/build_report.py <stamp>   # report from telemetry, ~5 min after the runs
 ```

@@ -68,7 +68,7 @@ Sentinel and are not mixed with the security data the agent reads.
     `RunAdvancedHuntingQuery` with `SecurityIncident | take 1` returns the 31-column schema and 0 rows (no incidents yet). The answer's
     `@odata.context` is `https://graph.microsoft.com/v1.0/$metadata#microsoft.graph.security.huntingQueryResults`: the tool answers in the
     Microsoft Graph advanced hunting (`runHuntingQuery`) format. Whether it calls that API is not documented `[Inference]`.
-19. **Lake-only probe** (`infra/lake-probe.tf`, `src/00_send_lake_probe.py`), 2026-12-10: the custom table `LakeProbe_CL` uses table plan
+19. **Lake-only probe** (`infra/lake-probe.tf`, `archive/send_lake_probe.py`), 2026-12-10: the custom table `LakeProbe_CL` uses table plan
     **Auxiliary**, which is the Sentinel *Data Lake tier* ([Auxiliary / Lake plan](https://learn.microsoft.com/azure/azure-monitor/logs/create-custom-table-auxiliary)).
     After creation: plan Auxiliary, retention 30, total 365. A **Direct** data collection rule sends rows to it; names of Direct rules are limited to
     30 characters. 5 rows sent at 08:25 UTC through the Logs Ingestion API with the deployer's identity (HTTP 204).

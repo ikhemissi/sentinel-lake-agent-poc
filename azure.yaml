@@ -50,17 +50,16 @@ services:
   foundry-project:
     host: azure.ai.project
     endpoint: ${FOUNDRY_PROJECT_ENDPOINT}
-  # The Sentinel investigation tools as an MCP server (infra/mcp-server.tf, src/mcp_server.py started by src/host.json):
-  # the same src/ folder as the agent, so both run the same sentinel_agent code.
+  # The Sentinel investigation tools as an MCP server (services/mcp-server, infra/mcp-server.tf).
   sentinel-mcp-server:
     host: function
-    project: ./src
+    project: ./services/mcp-server
     language: python
-  # The Sentinel investigation agent: a hosted agent (src/investigator.py), deployed as code with its own identity; its
-  # tools are those of sentinel-mcp-server, called with its own tokens.
+  # The Sentinel investigation agent (services/agent): a hosted agent deployed as code with its own identity; its tools
+  # are those of sentinel-mcp-server, called with its own tokens.
   sentinel-investigator:
     host: azure.ai.agent
-    project: ./src
+    project: ./services/agent
     language: python
     kind: hosted
     name: sentinel-investigator
@@ -89,4 +88,4 @@ services:
       postdeploy:
         posix:
           shell: sh
-          run: bash ../infra/scripts/grant-sentinel-investigator.sh
+          run: bash ../../infra/scripts/grant-sentinel-investigator.sh

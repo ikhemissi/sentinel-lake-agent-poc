@@ -1,7 +1,7 @@
 # The test scenario behind the reference question "Investigate the incident XYZ001 and show me the script which was
 # used to trigger it" (PRD): process events in the Analytics tier, the script's content only in the lake, and an
 # analytics rule that turns the encoded PowerShell command into a real Sentinel alert and incident. Custom tables with
-# standard column names stand in for DeviceProcessEvents (GOTCHAS G12). Rows: src/02_load_scenario.py.
+# standard column names stand in for DeviceProcessEvents (GOTCHAS G12). Rows: scripts/test-data/load_scenario.py.
 
 locals {
   scenario_publishers = [data.azurerm_client_config.current.object_id]

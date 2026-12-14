@@ -7,7 +7,7 @@
 `expand_to_lake` ([ADR-0003](ADR-0003-tier-routing.md), case B) searches the lake-only tables for a host, IP address,
 user or domain. The tables it searches are discovered at run time from the workspace's table list, but the **column
 names** that hold each kind of entity are a fixed list in code (`ENTITY_COLUMNS` in
-[lake_expansion.py](../../src/sentinel_agent/lake_expansion.py)). How the tool searches (query shape, caps of 5 tables
+[lake_expansion.py](../../services/mcp-server/sentinel_tools/lake_expansion.py)). How the tool searches (query shape, caps of 5 tables
 and 20 rows, count before reading, check of the searched value) runs in the MCP server
 ([ADR-0005](ADR-0005-mcp-server.md)). When to expand, and what makes an investigation complete, is in the agent's
 instructions.

@@ -14,10 +14,10 @@ query counted as scanning all ~1 MB of test data, G11).
 
 - A lake-only table `LakeVolumeTraffic_CL` (Auxiliary plan, 30 days) and its ingestion rule
   ([infra/lake-cost.tf](../../infra/lake-cost.tf)), filled with synthetic firewall sessions spread over 47 hours by
-  `src/08_load_lake_volume.py` (gzip, 16 calls in parallel, 1 MB of JSON per call; the ingestion API accepts 1 MB per
+  `scripts/test-data/load_lake_volume.py` (gzip, 16 calls in parallel, 1 MB of JSON per call; the ingestion API accepts 1 MB per
   call and 2 GB per minute per rule).
 - The meter is **daily**, so each query set runs alone on its UTC day: no agent runs, benchmarks or other lake queries
-  that day. Queries run as the test app with the agent's permissions (`src/09_run_lake_cost_queries.py`).
+  that day. Queries run as the test app with the agent's permissions (`scripts/checks/run_lake_cost_queries.py`).
 
 | Day (UTC) | Lake queries that day | Question |
 |---|---|---|

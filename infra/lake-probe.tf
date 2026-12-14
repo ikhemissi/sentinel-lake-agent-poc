@@ -67,7 +67,7 @@ resource "azapi_resource" "lake_probe_rule" {
   depends_on = [azapi_resource.lake_probe_table]
 }
 
-# The deployer sends the test rows with their own Entra identity (src/00_send_lake_probe.py).
+# The deployer sends the test rows with their own Entra identity (archive/send_lake_probe.py).
 resource "azurerm_role_assignment" "deployer_lake_probe_publisher" {
   scope                = azapi_resource.lake_probe_rule.id
   role_definition_name = "Monitoring Metrics Publisher"

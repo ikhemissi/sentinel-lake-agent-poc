@@ -20,9 +20,9 @@ identity: the agent keeps its Sentinel permissions and passes its own tokens, th
 
 ## Decision
 
-- **Server:** `src/mcp_server.py`, `MCPServer` from the official MCP Python SDK 2.x (formerly FastMCP), stateless streamable HTTP at `/mcp`, deployed as a
+- **Server:** `services/mcp-server/mcp_server.py`, `MCPServer` from the official MCP Python SDK 2.x (formerly FastMCP), stateless streamable HTTP at `/mcp`, deployed as a
   self-hosted MCP server on a Flex Consumption function app (Python). It exposes the same three tools, built from the same
-  `sentinel_agent` package: routing and lake expansion stay in code. The function app comes from the shared
+  `sentinel_agent` package (now `sentinel_tools`): routing and lake expansion stay in code. The function app comes from the shared
   `function-app-flex` module (azapi, user-assigned identity, host storage and code package through that identity, no
   storage keys), because azurerm's Flex Consumption resource adds a key-based storage connection string that overrides
   identity-based host storage ([azurerm issue #29149](https://github.com/hashicorp/terraform-provider-azurerm/issues/29149)).
@@ -48,7 +48,9 @@ access; moving the permissions to the server later means new grants and a new au
   hour and are fetched per call through the agent's credential cache.
 - A stolen request exposes the caller's tokens to the server: the server must be ours, HTTPS only, and must not log headers.
 - The server's spans need the caller's trace context (E6) for the benchmark to keep counting queries per tier.
-- Shared code: the agent and the server are deployed from the same `src/` folder (one `requirements.txt`; the agent
+- Shared code (revised 2026-12-14): the agent and the server are now deployed from their own folders
+  (`services/agent`, `services/mcp-server`); the agent keeps its own copy of the token header names, and
+  `tests/contracts` checks that both match. Before: the agent and the server were deployed from the same `src/` folder (one `requirements.txt`; the agent
   needs the MCP client, the server the MCP server, both in the `mcp` package).
 
 ## Alternatives

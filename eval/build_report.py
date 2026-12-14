@@ -1,7 +1,9 @@
 """Builds the benchmark report from a runs file (eval/run_benchmark.py) and the runs' telemetry: per run, model calls,
 tokens, queries per tier, latency and estimated cost at public list prices (eval/pricing.json); per question, min,
 median and max. Writes eval/results/metrics-<stamp>.csv and eval/results/REPORT-<stamp>.md.
-Usage: PYTHONPATH=src uv run python eval/build_report.py <stamp>   (wait ~5 minutes after the runs for telemetry)
+
+Usage, about 5 minutes after the runs (telemetry):
+    PYTHONPATH=services/mcp-server:eval uv run python eval/build_report.py <stamp>
 Settings: `azd env get-values > .env` (APPLICATION_INSIGHTS_ID); LAKE_DATA_GB (all lake data, for the cost bound).
 """
 

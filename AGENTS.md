@@ -19,7 +19,7 @@ This repository is a **spike**: it answers questions by experiment, within a tim
 
 - **Never commit secrets**, keys, tokens, tenant or subscription IDs, or real user data. Use your own Entra identity (Azure CLI) and managed identities; local settings go to `.env` (git-ignored).
 - **Generalize what you write:** the findings may be shared; customer, employer-internal and personal details stay out.
-- Code is throwaway but must stay readable by another developer: small scripts in `src/`, one per experiment when useful, named after it (`src/03_call_with_obo.py`), each with a one-line purpose at the top, explicit names, no clever tricks, settings from the environment.
+- Code is throwaway but must stay readable by another developer. Layout: `services/agent` and `services/mcp-server` (each deployed alone, with its README, requirements and tests), `scripts/test-data` and `scripts/checks` (what runs the POC), `eval/` (benchmark and grading), `archive/` (one-off probes kept for the record), `tests/contracts` (what the services agree on). Scripts are named after what they do (`load_scenario.py`), each with a one-line purpose at the top, explicit names, no clever tricks, settings from the environment. `bash scripts/check.sh` runs lint and every folder's tests.
 - **Commits:** conventional commits (`docs(experiment): 03 …`, `feat(spike): …`), ending with the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
 - **At the end:** harvest the reusable learnings into the knowledge base (pitfalls, findings, decisions), generalized.
 

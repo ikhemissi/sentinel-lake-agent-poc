@@ -14,12 +14,12 @@ the server, with the same routing, one trace per run, and an overhead that is sm
 ## Setup
 
 - Before: the agent of [experiment 04](04-benchmark.md) ran the tools in its own process.
-- Server: `src/mcp_server.py`, stateless streamable HTTP at `/mcp`, started by the Functions custom handler
-  (`src/host.json`, profile `mcp-custom-handler`), same `sentinel_agent` package as before.
+- Server: `services/mcp-server/mcp_server.py`, stateless streamable HTTP at `/mcp`, started by the Functions custom handler
+  (`services/mcp-server/host.json`, profile `mcp-custom-handler`), same `sentinel_agent` package as before (renamed `sentinel_tools` on 2026-12-14).
 - Infrastructure ([infra/mcp-server.tf](../../infra/mcp-server.tf)): the shared `function-app-flex` and `storage-account`
   modules (azapi, user-assigned identity, no storage keys), an app registration with the app role `Investigate` and
   *assignment required*, Easy Auth v2 (`authsettingsV2`) with the allowed audiences and client applications.
-- Agent ([src/investigator.py](../../src/investigator.py)): one `MCPStreamableHTTPTool`; a `header_provider` sends a token
+- Agent ([services/agent/investigator.py](../../services/agent/investigator.py)): one `MCPStreamableHTTPTool`; a `header_provider` sends a token
   for the server and the agent identity's Azure Resource Manager, Log Analytics and Graph tokens. Its postdeploy hook
   assigns it the server's app role and adds its client id to the allowed applications.
 
@@ -27,7 +27,7 @@ the server, with the same routing, one trace per run, and an overhead that is sm
 
 1. `azd provision --preview`, then `azd provision`: 17 resources added, nothing changed or destroyed.
 2. `azd deploy sentinel-mcp-server`; without a token the server answers 401.
-3. Smoke test as the deployer (`src/06_smoke_mcp_server.py`): tools listed, `list_tables` and `run_query` answered
+3. Smoke test as the deployer (`scripts/checks/check_mcp_server.py`): tools listed, `list_tables` and `run_query` answered
    (`tier=analytics reason=analytics_first`); `expand_to_lake` got 403 from Graph: a user token from Azure CLI has no
    `ThreatHunting.Read.All` (G23), as expected.
 4. Fixes on the way: Easy Auth answered 403 to valid tokens until the client ids were listed (G30); the custom handler

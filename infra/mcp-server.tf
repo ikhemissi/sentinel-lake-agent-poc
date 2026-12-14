@@ -1,4 +1,4 @@
-# The Sentinel investigation tools as an MCP server (ADR-0005, src/mcp_server.py): a self-hosted MCP server on Azure
+# The Sentinel investigation tools as an MCP server (ADR-0005, services/mcp-server/mcp_server.py): a self-hosted MCP server on Azure
 # Functions Flex Consumption, behind Easy Auth (Entra). Only principals assigned its app role get a token for it: the
 # agent identity (assigned in its postdeploy hook) and the deployer, for tests. Pass-through identity: the server holds
 # no Sentinel permission; its own identity only reaches its host storage and code package, and publishes telemetry.

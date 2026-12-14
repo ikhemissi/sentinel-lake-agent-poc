@@ -26,3 +26,5 @@ package = false
 [tool.ruff]
 line-length = 120
 target-version = "py313"
+# Each folder is its own import root (see scripts/check.sh): import sorting treats them as first-party.
+src = ["services/agent", "services/mcp-server", "scripts/test-data", "scripts/checks", "eval"]

@@ -13,7 +13,7 @@ and email delivery of Q6.
 - **A, server only:** entity columns detected from each table's schema; table and column descriptions read from the
   workspace's table metadata and returned with `list_tables`, `run_query` and `expand_to_lake`.
 - **B, A + agent skills:** two text-only skills, `malicious-execution` and `account-activity`
-  ([src/skills](../../src/skills)), and shorter instructions that tell the model to load a matching skill first.
+  ([services/agent/skills](../../services/agent/skills)), and shorter instructions that tell the model to load a matching skill first.
 
 ## Setup
 
@@ -21,9 +21,9 @@ and email delivery of Q6.
   generic source documentation (e.g. Windows event IDs and logon types, the email gateway's verdict and action), not
   the benchmark's answers. `azd provision`: 23 tables changed, nothing else; the next preview showed no changes.
 - **Fresh test data:** the data of experiment 06 was 4 days old and outside the questions' "last 3 days". Scenario
-  `XYZ001-89129dcf` was loaded at 08:44 UTC (`src/02_load_scenario.py`, then `04_…` and `05_…` at 08:50); lake rows
+  `XYZ001-89129dcf` was loaded at 08:44 UTC (`scripts/test-data/load_scenario.py`, then `load_network_sessions.py` and `load_security_sources.py` at 08:50); lake rows
   were readable about 8–14 minutes later. Benchmarks A and B ran on the same data.
-- Skills: `SkillsProvider.from_paths(src/skills, script_extensions=(), disable_load_skill_approval=True,
+- Skills: `SkillsProvider.from_paths(services/agent/skills, script_extensions=(), disable_load_skill_approval=True,
   disable_read_skill_resource_approval=True)`; without the two flags, loading a skill asks for an approval that a hosted
   agent can't give (G37).
 
@@ -49,7 +49,7 @@ and email delivery of Q6.
 | Q6-cross-source | 0.83 (0.83–0.92) | 0.83 (email delivery 3 of 3, Windows events 2 of 3) | **1.00 (1.00–1.00)** | — |
 
 No must-not hits in B (A: once "no Windows logon" in Q5). The Q4 check-in miss in A and B comes from the test data: the
-generator writes only the check-ins whose hour has passed at load time (`src/datagen/network_sessions.py:75`), and this
+generator writes only the check-ins whose hour has passed at load time (`scripts/test-data/datagen/network_sessions.py:75`), and this
 data was loaded 6 minutes after its incident, so it holds none. It isn't an agent error.
 
 **Cost and time, median** ([A](../../eval/results/REPORT-20261214T0858Z.md),

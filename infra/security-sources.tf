@@ -1,5 +1,5 @@
 # Lake data, stage 2: one custom table per security source of the test estate (network devices, security tools, hosts,
-# infrastructure), described in security-sources.json and shared with the generator (src/05_load_security_sources.py).
+# infrastructure), described in security-sources.json and shared with the generator (scripts/test-data/load_security_sources.py).
 # Most sources are lake only; alerts, email and Windows security events stay in the Analytics tier. Generic names:
 # the column layouts follow the usual Sentinel tables (CommonSecurityLog, Syslog, SecurityEvent).
 

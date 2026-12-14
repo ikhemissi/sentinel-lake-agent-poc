@@ -45,7 +45,7 @@ Run 4 trace: operation `272795afa63189e27a982466db6f72dc`; run 5: `7891a5be0a0c5
 
 Lake queries are about **12 times slower per query** than Analytics queries (4.6 s against 0.5 s on average), and the model
 takes most of the remaining time. Run 5 used no range older than 90 days, so it doesn't show the split itself; the split is
-covered by unit tests and by `src/01_smoke_query_tools.py` (200 days → 90 days Analytics + 110 days lake).
+covered by unit tests and by `scripts/checks/check_query_tools.py` (200 days → 90 days Analytics + 110 days lake).
 
 Direct check of the expansion's count query (test app, app-only): **19 lake-only tables in one union query, 8.1 s**.
 
@@ -68,7 +68,7 @@ Direct check of the expansion's count query (test app, app-only): **19 lake-only
 Runs 1 to 4 left no agent, model, tool or `sentinel.query` spans in Application Insights: only the platform's HTTP
 calls and the logs arrived. Cause: `configure_azure_monitor` (azure-monitor-opentelemetry 1.8.11) defaults to a
 **rate-limited sampler**. A local reproduction with an in-memory recorder showed every span produced and sampled
-under ratio 1.0. Fix: `sampling_ratio=1.0` ([investigator.py](../../src/investigator.py)). Tried first: letting the
+under ratio 1.0. Fix: `sampling_ratio=1.0` ([investigator.py](../../services/agent/investigator.py)). Tried first: letting the
 hosting library configure telemetry itself; its exporter then sent without a token (401 *Unauthorized*, Entra-only
 Application Insights) although `APPLICATIONINSIGHTS_AUTH_MODE=entra` was set, so that path was dropped.
 

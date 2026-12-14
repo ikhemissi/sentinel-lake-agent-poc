@@ -30,12 +30,12 @@ measure answer quality before any change:
    `GET` on the table and on the table list (the call the MCP server makes); then `PATCH` new descriptions and read back.
    Also read `SecurityEvent` to see what a Microsoft table returns.
 2. **T1:** `PATCH …/tables/ASimNetworkSessionLogs` with `"plan": "Auxiliary"`; create the probe rule; send 3 sessions
-   (`src/07_send_asim_probe.py`, 10:04 UTC on 2026-12-12); query them every 10 minutes through the router
-   (`src/01_smoke_query_tools.py`, `QUERY_IDENTITY=hunting-test`: Log Analytics API and Graph advanced hunting).
-3. **T3:** `PYTHONPATH=src uv run python eval/compare_entity_detection.py` (detector in
-   `src/sentinel_agent/entity_columns.py`, 15 real table schemas from the public table reference and the 7 column
+   (`archive/send_asim_probe.py`, 10:04 UTC on 2026-12-12); query them every 10 minutes through the router
+   (`scripts/checks/check_query_tools.py`, `QUERY_IDENTITY=hunting-test`: Log Analytics API and Graph advanced hunting).
+3. **T3:** `PYTHONPATH=services/mcp-server:eval uv run python eval/compare_entity_detection.py` (detector in
+   `services/mcp-server/sentinel_tools/entity_columns.py`, 15 real table schemas from the public table reference and the 7 column
    families of our 20 test sources, hand-labelled).
-4. **Baseline:** `PYTHONPATH=src uv run python eval/grade_answers.py 20261211T1835Z` (facts in `eval/expected_facts.json`,
+4. **Baseline:** `PYTHONPATH=services/mcp-server:eval uv run python eval/grade_answers.py 20261211T1835Z` (facts in `eval/expected_facts.json`,
    each citing the generator line it comes from).
 
 ## Result

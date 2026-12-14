@@ -1,17 +1,19 @@
-"""Compares entity column detection (src/sentinel_agent/entity_columns.py) with the fixed list (FIXED_ENTITY_COLUMNS) on the
-recorded table schemas, against entity columns labelled by hand, for ADR-0006 test T3. Writes
-eval/results/entity-detection-T3.md; no Azure access.
-Usage: PYTHONPATH=src uv run python eval/compare_entity_detection.py
+"""Compares entity column detection (services/mcp-server/sentinel_tools/entity_columns.py) with the fixed list
+(FIXED_ENTITY_COLUMNS) on the recorded table schemas, against entity columns labelled by hand, for ADR-0006 test T3.
+Writes eval/results/entity-detection-T3.md; no Azure access.
+
+Usage:
+    PYTHONPATH=services/mcp-server:eval uv run python eval/compare_entity_detection.py
 """
 
 import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from sentinel_agent.entity_columns import FIXED_ENTITY_COLUMNS, EntityType, detect_entity_columns
+from sentinel_tools.entity_columns import FIXED_ENTITY_COLUMNS, EntityType, detect_entity_columns
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-SCHEMAS_DIR = REPOSITORY / "tests" / "fixtures" / "table_schemas"
+SCHEMAS_DIR = REPOSITORY / "services" / "mcp-server" / "tests" / "fixtures" / "table_schemas"
 REPORT_PATH = REPOSITORY / "eval" / "results" / "entity-detection-T3.md"
 
 # A pair (entity type, column) is the unit counted: DestinationHostName labelled as host and domain is two pairs.

@@ -2,7 +2,7 @@
 (eval/expected_facts.json), by code: per run, facts found and missed, must-not hits and recall; per question, median
 recall (min–max), the facts missed most and the must-not hits. Writes eval/results/quality-<stamp>.csv and
 eval/results/QUALITY-<stamp>.md. No Azure, network or model call.
-Usage: PYTHONPATH=src uv run python eval/grade_answers.py <stamp>
+Usage: PYTHONPATH=services/mcp-server:eval uv run python eval/grade_answers.py <stamp>
 """
 
 import csv

@@ -32,7 +32,10 @@ query counted as scanning all ~1 MB of test data, G11).
    million rows** (`summarize count()` through Graph: 20,269,583 rows from 2026-12-12 12:04 to 2026-12-14 11:15 UTC,
    51 s; 0.03% below the rows sent, the last batches arriving). The new table was queryable through Graph about 20
    minutes after creation; the workspace's `Usage` table recorded none of it.
-3. Day 1 and day 2 query sets; meter read the following day by resource group, meter and day.
+3. **Day 1 (2026-12-15, 08:07 UTC):** `QUERY_SET=full-scan`, 3 runs, each `[[20269583]]` in 7.2, 8.6 and 7.6 s
+   (`eval/results/lake-cost-queries.jsonl`); no other lake query that UTC day (the perimeter, in transition mode, blocks
+   nothing).
+4. Day 2 query set; meters read the following day by resource group, meter and day.
 
 ## Result
 

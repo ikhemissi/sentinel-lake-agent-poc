@@ -1,0 +1,3 @@
+{"utc": "2026-12-15T08:07:51Z", "query_set": "full-scan", "run": 1, "kql": "LakeVolumeTraffic_CL | count", "time_range_hours": 72.0, "rows": [[20269583]], "latency_ms": 7187}
+{"utc": "2026-12-15T08:07:59Z", "query_set": "full-scan", "run": 2, "kql": "LakeVolumeTraffic_CL | count", "time_range_hours": 72.0, "rows": [[20269583]], "latency_ms": 8568}
+{"utc": "2026-12-15T08:08:08Z", "query_set": "full-scan", "run": 3, "kql": "LakeVolumeTraffic_CL | count", "time_range_hours": 72.0, "rows": [[20269583]], "latency_ms": 7649}

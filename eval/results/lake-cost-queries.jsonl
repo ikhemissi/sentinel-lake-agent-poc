@@ -1,3 +1,6 @@
 {"utc": "2026-12-15T08:07:51Z", "query_set": "full-scan", "run": 1, "kql": "LakeVolumeTraffic_CL | count", "time_range_hours": 72.0, "rows": [[20269583]], "latency_ms": 7187}
 {"utc": "2026-12-15T08:07:59Z", "query_set": "full-scan", "run": 2, "kql": "LakeVolumeTraffic_CL | count", "time_range_hours": 72.0, "rows": [[20269583]], "latency_ms": 8568}
 {"utc": "2026-12-15T08:08:08Z", "query_set": "full-scan", "run": 3, "kql": "LakeVolumeTraffic_CL | count", "time_range_hours": 72.0, "rows": [[20269583]], "latency_ms": 7649}
+{"utc": "2026-12-16T17:04:25Z", "query_set": "last-6h", "run": 1, "kql": "LakeVolumeTraffic_CL | where TimeGenerated > ago(6h) | count", "time_range_hours": 6.0, "rows": [[0]], "latency_ms": 9136}
+{"utc": "2026-12-16T17:04:35Z", "query_set": "last-6h", "run": 2, "kql": "LakeVolumeTraffic_CL | where TimeGenerated > ago(6h) | count", "time_range_hours": 6.0, "rows": [[0]], "latency_ms": 5954}
+{"utc": "2026-12-16T17:04:41Z", "query_set": "last-6h", "run": 3, "kql": "LakeVolumeTraffic_CL | where TimeGenerated > ago(6h) | count", "time_range_hours": 6.0, "rows": [[0]], "latency_ms": 5262}

@@ -35,7 +35,10 @@ query counted as scanning all ~1 MB of test data, G11).
 3. **Day 1 (2026-12-15, 08:07 UTC):** `QUERY_SET=full-scan`, 3 runs, each `[[20269583]]` in 7.2, 8.6 and 7.6 s
    (`eval/results/lake-cost-queries.jsonl`); no other lake query that UTC day (the perimeter, in transition mode, blocks
    nothing).
-4. Day 2 query set; meters read the following day by resource group, meter and day.
+4. **Day 2 (2026-12-16, 17:04 UTC):** `QUERY_SET=last-6h`, 3 runs, each `[[0]]` in 9.1, 6.0 and 5.3 s: the table's rows
+   end on 2026-12-14 11:15 UTC, so the 6-hour window holds none. The meter then shows whether a time filter skips data
+   outside its range (about 0 GB billed) or scans the whole table (about the day-1 volume).
+5. Meters read on 2026-12-17 by resource group, meter and day.
 
 ## Result
 

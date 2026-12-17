@@ -75,7 +75,9 @@ After removing Foundry and the telemetry workspace, the agent answered again (28
 reaches can't be enforced: for them, only Foundry VNet injection (option B) gives a network boundary.
 
 The XYZ001 analytics rule is being auto-disabled by Sentinel ("insufficient permissions"), first on 2026-12-14 23:12 UTC
-and again on 2026-12-17 at 09:11 and 10:54 with none of the workspaces in the perimeter: not caused by the perimeter; open.
+and again on 2026-12-17 at 09:11 and 10:54 with none of the workspaces in the perimeter: not caused by the perimeter.
+A save through the Azure CLI (Terraform) at 11:51 UTC was auto-disabled again at 12:17; a save in the Defender portal
+at 14:44 UTC stayed enabled and raised an incident 5 minutes after a new scenario (GOTCHAS G41).
 
 ## Consequences
 

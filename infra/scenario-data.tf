@@ -97,6 +97,12 @@ resource "azurerm_sentinel_alert_rule_scheduled" "xyz001_encoded_powershell" {
   }
 
   depends_on = [module.scenario_process_events]
+
+  # Saved through the Azure CLI, the rule was auto-disabled by Sentinel ("insufficient permissions"); saved in the
+  # Defender portal, it stayed enabled (GOTCHAS G41). Terraform creates it and leaves later edits to the portal.
+  lifecycle {
+    ignore_changes = all
+  }
 }
 
 output "SCENARIO_PROCESS_INGESTION_ENDPOINT" { value = module.scenario_process_events.ingestion_endpoint }

@@ -280,4 +280,9 @@ def scenario_rows(scenario_id: str, started: datetime, now: datetime) -> dict[st
             )
         ],
     }
+    # Imported and merged here, after the trail, so that the lines cited by eval/expected_facts.json keep their numbers.
+    from datagen.prompt_injection import prompt_injection_rows
+
+    for key, rows in prompt_injection_rows(scenario_id, started, COMPROMISED, DOWNLOAD).items():
+        trail.setdefault(key, []).extend(rows)
     return {key: [row for row in rows if row["TimeGenerated"] <= stamp(now)] for key, rows in trail.items()}

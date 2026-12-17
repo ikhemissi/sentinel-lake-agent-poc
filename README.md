@@ -12,8 +12,8 @@ Graph advanced hunting API**: the Sentinel MCP server, the standard way to conne
 tools acting for a signed-in user. The agent's tools now run in **our own MCP server** on Azure Functions, which the
 agent calls with its own tokens. Details and evidence: [FINDINGS](docs/FINDINGS.md).
 
-**Status:** phase 1 answered (2026-12-11). Phase 2 in progress: our own MCP server and answer quality done; measured
-lake query cost, concurrency and network isolation next. The environment is still deployed for demos. Original question, word for word, in
+**Status:** phase 1 answered (2026-12-11). Phase 2 in progress: our own MCP server, answer quality, lake
+query cost, concurrency and network isolation answered; the lake meter's time-filter result is provisional. The environment is still deployed for demos. Original question, word for word, in
 [QUESTIONS](docs/QUESTIONS.md).
 
 ## Sentinel in two minutes
@@ -115,13 +115,14 @@ sequenceDiagram
 | Can the agent use the Sentinel MCP server with its own identity? | **No**: the MCP server's tools need a signed-in user (401 otherwise). The agent reads the lake with its own identity through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
 | Can "Analytics first, lake when needed" be decided in code? | **Yes**: the router and `expand_to_lake`, unit-tested and traced; the agent rebuilt XYZ001 from 8 sources, each fact from the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
 | What does it cost, how long does it take? | **$0.001–0.014 of model tokens** per investigation at public list price; **17 s** (Analytics only) **to 4 min** (many sources). Lake queries take most of the time; their cost depends on the GB read, to measure on real volumes ([04](docs/experiments/04-benchmark.md)) |
-| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 40 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
+| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 43 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
 | How good are the answers? | **Graded by code against expected facts:** all facts on incident, process and destination questions from the start; the account and cross-source questions went from 0.67 and 0.83 to **1.00 in every run** once the agent had two incident-type playbooks (skills), at the same or lower cost. Table descriptions alone didn't change the answers ([06](docs/experiments/06-entity-mapping-tests.md), [07](docs/experiments/07-descriptions-and-skills.md)) |
+| Can five investigations run at once on 50k tokens per minute? | **Mixed questions, yes; heavy ones, no.** Streamed model calls hid the rate limit (3 of 5 failed); calling the model without streaming and retrying made 5 of 5 complete. Five cross-source investigations at once: 1 of 5, as a response running past ~300 s fails to save ([09](docs/experiments/09-concurrent-investigations.md)) |
 | Can the tools sit behind our own MCP server, without giving it the permissions? | **Yes**: the agent passes its own tokens to an MCP server on Azure Functions; same routing and cost, 18/18 benchmark runs; about 60 ms per tool call when warm, 8–11 s on a cold start ([05](docs/experiments/05-mcp-server.md)) |
 
 **Phase 2, in progress** ([QUESTIONS](docs/QUESTIONS.md) Q2.2–Q2.5): answer quality done (above; an upper bound, as facts and
 playbooks were written for this scenario); lake query cost measured on the billing meter on about
-10 GB (so far bounded, on ~1 MB of synthetic data); 5 investigations at once; network isolation.
+10 GB (so far bounded, on ~1 MB of synthetic data); 5 investigations at once (above); network isolation.
 
 ## Documents
 

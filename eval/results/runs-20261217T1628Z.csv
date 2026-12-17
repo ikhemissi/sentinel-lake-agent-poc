@@ -1,0 +1,6 @@
+question_id,run,trace_id,started_utc,status,seconds,endpoint_input_tokens,endpoint_cached_input_tokens,endpoint_output_tokens,answer_characters
+Q1-reference,1,dcc640ed2bc7bae46161f3e4bca385ce,2026-12-17T16:28:55Z,failed,67.0,213915,168266,8632,0
+Q3-host-processes,2,115a4d37459d1934bbeab9476a6a7726,2026-12-17T16:28:55Z,failed,62.1,15285,14700,533,0
+Q4-destination,3,016dc1a6e15882163cc6e2f7aef1f08f,2026-12-17T16:28:55Z,failed,66.0,11180,7908,859,0
+Q5-user-activity,4,3c949022706d273e2a7888401c2261fe,2026-12-17T16:28:55Z,completed,78.5,111477,88170,9805,1188
+Q6-cross-source,5,3b78123ab7e9706e0d09904518227275,2026-12-17T16:28:55Z,completed,203.8,401998,274301,22358,6206

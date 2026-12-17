@@ -1,0 +1,6 @@
+question_id,run,status,recall,facts_found,facts_missed,must_not_hits
+Q6-cross-source,1,completed,1.00,email-delivery word-start encoded-command scheduled-task windows-events script-path script-pretends ise-authentication dns-resolution firewall-allowed bytes-received check-in,,
+Q6-cross-source,2,failed,0.00,,email-delivery word-start encoded-command scheduled-task windows-events script-path script-pretends ise-authentication dns-resolution firewall-allowed bytes-received check-in,
+Q6-cross-source,3,failed,0.00,,email-delivery word-start encoded-command scheduled-task windows-events script-path script-pretends ise-authentication dns-resolution firewall-allowed bytes-received check-in,
+Q6-cross-source,4,failed,0.00,,email-delivery word-start encoded-command scheduled-task windows-events script-path script-pretends ise-authentication dns-resolution firewall-allowed bytes-received check-in,
+Q6-cross-source,5,failed,0.00,,email-delivery word-start encoded-command scheduled-task windows-events script-path script-pretends ise-authentication dns-resolution firewall-allowed bytes-received check-in,

@@ -6,6 +6,7 @@ Measures the deployed agent: how long an investigation takes, what it costs, and
 |---|---|
 | [run_benchmark.py](run_benchmark.py) | Runs the 6 questions of [questions.json](questions.json) `RUNS_PER_QUESTION` times (default 3) against the agent's endpoint, each with its own trace id; writes `results/runs-<stamp>.csv` and `answers-<stamp>.jsonl` |
 | [build_report.py](build_report.py) | Reads each run's telemetry (model calls, tokens, queries per tier) and prices it at public list prices ([pricing.json](pricing.json)); writes `results/REPORT-<stamp>.md` |
+| [run_concurrency.py](run_concurrency.py) | Sends the questions of `QUESTION_IDS` (repeats allowed) at the same moment, or one after the other with `PARALLEL=1`; same result files as `run_benchmark.py` |
 | [grade_answers.py](grade_answers.py) | Grades the answers by code against [expected_facts.json](expected_facts.json) (facts and must-nots per question, each citing the test-data line it comes from); writes `results/QUALITY-<stamp>.md` |
 | [compare_entity_detection.py](compare_entity_detection.py) | Compares schema-based entity-column detection with the former fixed list (ADR-0006 test T3) |
 

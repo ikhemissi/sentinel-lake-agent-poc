@@ -20,6 +20,9 @@
 - **Behind our own MCP server, same identity:** the tools also run as an MCP server on Azure Functions; the agent passes
   its own tokens, adding about 60 ms per tool call when warm and 8 to 11 s on a cold start
   ([05](experiments/05-mcp-server.md)).
+- **Five at once on 50k tokens per minute:** all five complete for mixed questions once rate limits are retried (model
+  calls without streaming); five heavy investigations don't, as each request has about 300 s
+  ([09](experiments/09-concurrent-investigations.md)).
 
 ## Answers
 
@@ -94,6 +97,17 @@ showed 12.49 GB analyzed: 4.16 GB, $0.026 per query at list price ($0.00625 per 
 though a count reads no column. Queries over a time range holding no data showed no billed volume the next morning
 (provisional). A query's cost therefore follows the data in its time range: short look-backs and the count-first
 expansion are what keep lake cost low.
+
+### Q2.4 — How does the agent behave with 5 investigations at once?
+
+**Answered on 50k tokens per minute** ([09](experiments/09-concurrent-investigations.md)). At first, 3 of 5 concurrent
+investigations failed (HTTP 500): the hosted agent streams its model calls, and a streamed call reports the token rate
+limit inside an HTTP 200 stream, which the SDK doesn't retry. With model calls not streamed and 12 retries on the
+resulting HTTP 429, five mixed questions completed (5 of 5, 73 to 219 s, against 78 to 160 s one after the other) with
+the same recall. Five of the heaviest cross-source question didn't (1 of 5): waiting on the limit, runs went past about
+300 s, and a hosted agent response that long failed to be saved (HTTP 424). Retrying turns failures into waiting, not
+into capacity: concurrent heavy investigations need more tokens per minute (the quota here allows 333k), a queue, or a
+test of background responses.
 
 ### Q2.5 — Which parts can be reached privately?
 

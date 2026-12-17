@@ -1,0 +1,6 @@
+question_id,run,status,recall,facts_found,facts_missed,must_not_hits
+Q1-reference,1,failed,0.00,,rule-title host user encoded-command script-path script-url script-pretends script-marker,
+Q3-host-processes,2,completed,1.00,winword cmd powershell-encoded schtasks,,
+Q4-destination,3,completed,1.00,dns-resolution download-allowed download-url bytes-received bytes-sent check-in,,
+Q5-user-activity,4,completed,1.00,ise-authentication ise-target windows-logon,,
+Q6-cross-source,5,completed,1.00,email-delivery word-start encoded-command scheduled-task windows-events script-path script-pretends ise-authentication dns-resolution firewall-allowed bytes-received check-in,,

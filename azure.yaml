@@ -80,6 +80,8 @@ services:
       MCP_SERVER_AUDIENCE: ${MCP_SERVER_AUDIENCE}
       APPLICATIONINSIGHTS_CONNECTION_STRING: ${APPLICATIONINSIGHTS_CONNECTION_STRING}
       OTEL_SERVICE_NAME: sentinel-investigator
+      # Diagnosis only (services/agent/investigator.py): empty or "false" keeps prompts out of the telemetry.
+      TELEMETRY_SENSITIVE_DATA: ${TELEMETRY_SENSITIVE_DATA}
     container:
       resources:
         cpu: "0.5"

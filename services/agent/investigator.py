@@ -5,10 +5,20 @@ the Analytics tier or the lake (ADR-0001) with them. The model is called in Foun
 
 import logging
 import os
+from collections.abc import AsyncIterator
 from functools import cache
 from pathlib import Path
 
-from agent_framework import Agent, FunctionInvocationConfiguration, MCPStreamableHTTPTool, SkillsProvider
+from agent_framework import (
+    Agent,
+    ChatContext,
+    ChatResponseUpdate,
+    FunctionInvocationConfiguration,
+    MCPStreamableHTTPTool,
+    ResponseStream,
+    SkillsProvider,
+    chat_middleware,
+)
 from agent_framework.foundry import FoundryChatClient
 from agent_framework.observability import enable_instrumentation
 from agent_framework_foundry_hosting import ResponsesHostServer
@@ -68,9 +78,32 @@ def sentinel_tools() -> MCPStreamableHTTPTool:
 
 # One run made 87 tool calls and hit the model's token rate limit (experiment 04, GOTCHAS G28): bound every run.
 # When a limit is reached, the framework stops calling tools and asks the model to answer with what it has.
+# A request has about 300 s in total (experiment 09, GOTCHAS G43); a lower limit here didn't help, because it isn't
+# checked while a model call waits on rate-limit retries.
 RUN_LIMITS = FunctionInvocationConfiguration(max_function_calls=30, max_duration_seconds=300)
-# The OpenAI SDK retries 429s twice by default, honouring Retry-After; a 50k tokens-per-minute deployment needs more.
-MODEL_MAX_RETRIES = 6
+# The OpenAI SDK retries 429s twice by default, honouring Retry-After (about 5 to 10 s each). With 5 concurrent runs on
+# a 50k tokens-per-minute deployment, 6 retries (about 50 s) weren't enough for one run in 5 (experiment 09).
+MODEL_MAX_RETRIES = 12
+
+
+@chat_middleware
+async def call_model_without_streaming(context: ChatContext, call_next) -> None:
+    """The hosting server always streams, but a streamed model call reports the token rate limit as an error event
+    inside an HTTP 200 stream, which the SDK doesn't retry: concurrent runs failed (experiment 09, GOTCHAS G42).
+    Without streaming, the limit is an HTTP 429 with Retry-After, retried MODEL_MAX_RETRIES times."""
+    if not context.stream:
+        await call_next()
+        return
+    context.stream = False
+    await call_next()
+    response = context.result
+    context.stream = True
+    context.result = ResponseStream(replay(response.to_updates()), finalizer=lambda _updates: response)
+
+
+async def replay(updates: list[ChatResponseUpdate]) -> AsyncIterator[ChatResponseUpdate]:
+    for update in updates:
+        yield update
 
 
 # Investigation playbooks per incident type (ADR-0006): text only, no scripts; loaded by the model when it needs one.
@@ -101,6 +134,7 @@ def create_agent() -> Agent:
         instructions=INSTRUCTIONS,
         tools=[sentinel_tools()],
         context_providers=[investigation_skills()],
+        middleware=[call_model_without_streaming],
     )
 
 
@@ -114,7 +148,9 @@ def main() -> None:
         sampling_ratio=1.0,
     )
     # Spans for the agent, its model calls and tool calls, without message content (prompts hold security evidence).
-    enable_instrumentation(enable_sensitive_data=False)
+    # TELEMETRY_SENSITIVE_DATA=true is for diagnosis only: the hosting layer then logs the model error behind a failed
+    # response (otherwise only its type), and the spans also record prompts and answers.
+    enable_instrumentation(enable_sensitive_data=os.environ.get("TELEMETRY_SENSITIVE_DATA") == "true")
     # Telemetry is configured above: the hosting server must not configure a second exporter.
     server = ResponsesHostServer(create_agent, configure_observability=None)
     server.run()

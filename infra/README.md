@@ -16,7 +16,7 @@ improvements can be merged in later). azd runs the steps of `hooks/<event>/` aro
 | [security-sources.tf](security-sources.tf), [security-sources.json](security-sources.json) | 20 security-source tables with descriptions (shared with the test-data generator) |
 | [lake-cost.tf](lake-cost.tf) | The 10 GB lake table for experiment 08 |
 | [lake-probe.tf](lake-probe.tf), [hunting-test-app.tf](hunting-test-app.tf) | Early test resources (experiments 00 and 01; the test app also serves experiment 08); to remove after experiment 08 |
-| [network-perimeter.tf](network-perimeter.tf) | Network security perimeter around Key Vault, MCP storage, both workspaces and Foundry (transition mode; `NETWORK_PERIMETER_ENFORCED_MEMBERS` enforces members), access logs to the telemetry workspace ([ADR-0007](../docs/adr/ADR-0007-network-isolation.md)) |
+| [network-perimeter.tf](network-perimeter.tf) | Network security perimeter enforcing Key Vault and MCP storage (`NETWORK_PERIMETER_ENFORCED_MEMBERS`); Foundry and the workspaces stay out (G40); access logs to the telemetry workspace ([ADR-0007](../docs/adr/ADR-0007-network-isolation.md)) |
 | [network.tf](network.tf) | No virtual network: the perimeter is the network boundary (ADR-0007) |
 | [scripts/](scripts) | State backend bootstrap, model quota check, the agent's postdeploy grants |
 

@@ -61,6 +61,22 @@ Easy Auth in A, since the hosted agent's egress is Microsoft-managed and has no 
   (78), and 3 calls to the telemetry workspace matched only the resource's own public access (`DefaultAllowAll`):
   enforcement would deny them; their caller is to identify in test I1.
 
+## Test results (2026-12-17)
+
+| Member | Result | Kept as |
+|---|---|---|
+| Key Vault | Only the deployer's reads (`from-the-deployer`) | **Enforced** |
+| MCP server storage | Only the server's identity (`from-this-subscription`) | **Enforced**; the MCP server's checks keep working |
+| Foundry account | Enforced: the hosted agent's own calls to its project (`Projects_Wildcard_Get`, conversation history) were denied from 20.199.100.91, and the agent answered HTTP 500 | **Removed**: the agent's egress is Microsoft-managed and covered only by the region-wide `AzureCloud.centralfrance` tag |
+| Telemetry workspace | Enforced: the agent's telemetry writes were denied from the same address | **Removed**, same reason |
+| SIEM workspace | Transition mode: about 100 queries in 2.5 days from 128.85.179–180.x (Sentinel's own service), covered only by `AzureCloud.eastus2` | **Removed** (test I2: can't be enforced) |
+
+After removing Foundry and the telemetry workspace, the agent answered again (28 s). Members that the hosted agent itself
+reaches can't be enforced: for them, only Foundry VNet injection (option B) gives a network boundary.
+
+The XYZ001 analytics rule is being auto-disabled by Sentinel ("insufficient permissions"), first on 2026-12-14 23:12 UTC
+and again on 2026-12-17 at 09:11 and 10:54 with none of the workspaces in the perimeter: not caused by the perimeter; open.
+
 ## Consequences
 
 - No virtual network, private endpoint or DNS zone; nothing changes for deployments from the laptop beyond the IP rule

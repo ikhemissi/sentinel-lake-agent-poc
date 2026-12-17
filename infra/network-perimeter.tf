@@ -14,9 +14,10 @@ locals {
   network_perimeter_members = {
     "key-vault"          = module.key_vault.id
     "mcp-server-storage" = module.mcp_server_storage.id
-    "telemetry"          = module.monitoring.log_analytics_workspace_id
-    "foundry"            = module.foundry.account_id
-    "sentinel-workspace" = azurerm_log_analytics_workspace.sentinel.id
+    # Not Foundry nor the telemetry workspace: the hosted agent reaches both from Microsoft-managed addresses that no
+    # rule can name (only region-wide AzureCloud tags), so enforcing them stopped the agent (ADR-0007, test I1).
+    # Not the SIEM workspace: Sentinel queries it about hourly from addresses covered only by region-wide AzureCloud
+    # tags, so it can't be enforced (ADR-0007, test I2).
   }
   network_perimeter_enforced = [
     for key in split(",", var.network_perimeter_enforced_members) : trimspace(key) if trimspace(key) != ""

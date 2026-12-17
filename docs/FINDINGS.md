@@ -44,7 +44,7 @@ app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP serv
 
 ### Q1.4 — Which limits and quirks matter for a production design?
 
-**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (39 entries, each with its source):
+**Answered.** The ones that change a design, from [GOTCHAS](../GOTCHAS.md) (40 entries, each with its source):
 
 | Area | What matters | Design consequence |
 |---|---|---|
@@ -94,6 +94,16 @@ showed 12.49 GB analyzed: 4.16 GB, $0.026 per query at list price ($0.00625 per 
 though a count reads no column. Queries over a time range holding no data showed no billed volume the next morning
 (provisional). A query's cost therefore follows the data in its time range: short look-backs and the count-first
 expansion are what keep lake cost low.
+
+### Q2.5 — Which parts can be reached privately?
+
+**Answered** ([ADR-0007](adr/ADR-0007-network-isolation.md)). With a network security perimeter and no virtual network,
+Key Vault and the MCP server's storage are enforced: reachable only from this subscription's identities and the
+deployer's address. Foundry and the telemetry workspace can't be: the hosted agent reaches them from Microsoft-managed
+addresses that no rule can name, and enforcing them stopped the agent (HTTP 500). Neither can the SIEM workspace,
+which Sentinel itself queries from such addresses. The agent's endpoint, the MCP server (not a perimeter resource) and
+the Graph lake path stay public, protected by Entra ID. A private path for those hops needs Foundry VNet injection on a
+new Foundry resource, with its own Cosmos DB and AI Search, and a jumpbox to deploy.
 
 ## What we would do differently
 

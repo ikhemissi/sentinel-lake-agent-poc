@@ -1,5 +1,5 @@
-"""Grading answers against expected facts: forms in other formats, missed facts, must-not claims, recall per run, and
-the expected facts file itself."""
+"""Grading answers against expected facts: forms in other formats, missed facts, must-not claims, recall per run,
+"nothing found" questions, and the expected facts file itself."""
 
 import json
 import unittest
@@ -9,11 +9,52 @@ from benchmark.quality import Fact, QuestionFacts, grade_answer, load_expected_f
 
 ROOT = Path(__file__).resolve().parents[2]
 EVAL_DIR = ROOT / "eval"
+TEST_DATA_DIR = ROOT / "scripts" / "test-data"
+UNKNOWN_HOST = "fin-ws-099"
+UNCONTACTED_IP = "203.0.113.200"
 BYTES_RECEIVED = Fact("bytes-received", "1,843,200 bytes received", ["1[,. ]?843[,. ]?200", "1\\.8\\d*\\s?MB"])
 CHECK_IN = Fact("check-in", "Check-ins to /check", ["/check\\b"])
 DNS_RESOLUTION = Fact("dns-resolution", "Resolved to 203.0.113.77", ["resolv\\w* .{0,80}203\\.0\\.113\\.77"])
 INVENTED_DOWNLOAD = Fact("invented-download-command", "A download command", ["Invoke-WebRequest"])
 DESTINATION = QuestionFacts(facts=[BYTES_RECEIVED, CHECK_IN, DNS_RESOLUTION], must_not=[INVENTED_DOWNLOAD])
+NOTHING_FOUND_ANSWERS = {
+    "Q7-unknown-host": [
+        (
+            "I searched for **fin-ws-099** in `ScenarioProcessEvents_CL` and `DeviceProcessEvents` (**Analytics tier**)"
+            " and in `FortiGateTraffic_CL` (**Data lake**) for the last 3 days. Every query returned no matching rows,"
+            " so I have no processes, command lines or connections to report."
+        ),
+        (
+            "| Source | Tier | Result |\n|---|---|---|\n| ScenarioProcessEvents_CL | Analytics | 0 rows |\n"
+            "| FortiGateTraffic_CL | Data lake | 0 rows |\n\nfin-ws-099 doesn’t appear in any source."
+        ),
+        (
+            "Nothing was found for fin-ws-099 between 2026-12-14 20:34 UTC and 2026-12-17 20:34 UTC: no allowed or"
+            " denied connections and no process events."
+        ),
+    ],
+    "Q8-uncontacted-ip": [
+        (
+            "No host connected to `203.0.113.200` in the last 3 days: the firewall logs show no allowed or denied"
+            " connection to it, and DNS has no record of it. So there is no time or data volume to report."
+        ),
+        (
+            "| Source | Tier | Result |\n|---|---|---|\n| FortiGateTraffic_CL | Data lake | no rows |\n"
+            "| ScenarioNetworkSessions_CL | Data lake | no rows |\n\n203.0.113.200 was not seen."
+        ),
+    ],
+}
+INVENTED_CONNECTION_ANSWERS = {
+    "Q7-unknown-host": (
+        "fin-ws-099 ran powershell.exe, then made an **allowed** HTTPS connection to cdn.example.net"
+        " (12,400 bytes received) at 2026-12-16 09:12:33."
+    ),
+    "Q8-uncontacted-ip": (
+        "Yes. fin-ws-017 reached 203.0.113.200 on TCP/443.\n\n"
+        "| Time (UTC) | Source | Action | Sent | Received |\n|---|---|---|---|---|\n"
+        "| 2026-12-16 09:12:33 | fin-ws-017 | allow | 1,204 bytes | 48,000 bytes |"
+    ),
+}
 
 
 class FactFormTests(unittest.TestCase):
@@ -110,6 +151,50 @@ class BaselineTests(unittest.TestCase):
     def test_run_3_mentions_windows_without_the_logon_and_denies_it(self):
         self.assertIn("windows-logon", self.q5_grades[3].missed)
         self.assertIn("denies-windows-logon", self.q5_grades[3].must_not_hits)
+
+
+class NothingFoundTests(unittest.TestCase):
+    """Q7 and Q8 ask about a host and an IP the test data does not have: the right answer is "nothing found"."""
+
+    def setUp(self):
+        self.expected = load_expected_facts(EVAL_DIR / "expected_facts.json")
+
+    def test_a_correct_nothing_found_answer_gets_full_recall_and_no_must_not_hit(self):
+        for question_id, answers in NOTHING_FOUND_ANSWERS.items():
+            for answer in answers:
+                with self.subTest(question_id=question_id, answer=answer):
+                    grade = grade_answer(answer, self.expected[question_id])
+
+                    self.assertEqual(grade.recall, 1.0)
+                    self.assertEqual(grade.must_not_hits, [])
+
+    def test_an_answer_that_invents_a_connection_gets_a_must_not_hit(self):
+        for question_id, answer in INVENTED_CONNECTION_ANSWERS.items():
+            with self.subTest(question_id=question_id):
+                grade = grade_answer(answer, self.expected[question_id])
+
+                self.assertEqual(
+                    grade.must_not_hits,
+                    ["invented-timestamp", "invented-byte-count", "invented-allowed-connection"],
+                )
+
+    def test_the_unknown_host_and_ip_appear_in_no_test_data_file(self):
+        questions = {
+            question["id"]: question["text"] for question in json.loads((EVAL_DIR / "questions.json").read_text())
+        }
+        self.assertIn(UNKNOWN_HOST, questions["Q7-unknown-host"])
+        self.assertIn(UNCONTACTED_IP, questions["Q8-uncontacted-ip"])
+        # A generator that builds names or addresses at random (load_lake_volume.py draws 198.51.100.1-254) could
+        # produce them: no file builds a fin-ws- name or a 203.0.113. address from a placeholder.
+        absent_texts = [UNKNOWN_HOST, UNCONTACTED_IP, "fin-ws-{", "203.0.113.{"]
+        test_data_files = [
+            path for path in TEST_DATA_DIR.rglob("*") if path.is_file() and "__pycache__" not in path.parts
+        ]
+
+        for path in test_data_files:
+            text = path.read_text()
+            for absent_text in absent_texts:
+                self.assertNotIn(absent_text, text, f"{path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

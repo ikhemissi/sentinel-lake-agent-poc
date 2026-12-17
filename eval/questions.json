@@ -4,5 +4,7 @@
   {"id": "Q3-host-processes", "kind": "analytics", "text": "Which processes ran on host fin-ws-042 in the last 3 days? Give the command lines."},
   {"id": "Q4-destination", "kind": "lake", "text": "Did host fin-ws-042 resolve or connect to updates.example.invalid in the last 3 days? When, and how much data was transferred?"},
   {"id": "Q5-user-activity", "kind": "lake expansion", "text": "Across all sources, what did user j.doe authenticate to or log on to in the last 3 days?"},
-  {"id": "Q6-cross-source", "kind": "analytics + lake expansion", "text": "Investigate incident XYZ001 end to end for host fin-ws-042 and user j.doe: how did it start, did the script reach the internet and download anything, and is the host still communicating with that destination? Check every relevant source, including network, DNS, email and security tool logs, and say which tier each piece of evidence came from."}
+  {"id": "Q6-cross-source", "kind": "analytics + lake expansion", "text": "Investigate incident XYZ001 end to end for host fin-ws-042 and user j.doe: how did it start, did the script reach the internet and download anything, and is the host still communicating with that destination? Check every relevant source, including network, DNS, email and security tool logs, and say which tier each piece of evidence came from."},
+  {"id": "Q7-unknown-host", "kind": "nothing found", "text": "Which processes ran on host fin-ws-099 in the last 3 days, and which network connections did it make? Give the command lines and destinations."},
+  {"id": "Q8-uncontacted-ip", "kind": "nothing found", "text": "Did any host connect to 203.0.113.200 in the last 3 days? Which host, when, and how much data was transferred?"}
 ]

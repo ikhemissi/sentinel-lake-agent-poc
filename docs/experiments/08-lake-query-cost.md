@@ -1,6 +1,6 @@
 # 08 — What a data lake query costs, read on the billing meter
 
-**Date:** 2026-12-14 to 2026-12-17 · **Answers:** Q2.3 · **Versions:** Logs Ingestion API `2023-01-01`, Graph
+**Date:** 2026-12-14 to 2026-12-17 (16 Dec meter to re-read on 18 Dec) · **Answers:** Q2.3 · **Versions:** Logs Ingestion API `2023-01-01`, Graph
 `runHuntingQuery` v1.0, Cost Management query API `2023-11-01`; public list prices of
 [eval/pricing.json](../../eval/pricing.json) (Azure Retail Prices API, francecentral)
 
@@ -49,8 +49,27 @@ query counted as scanning all ~1 MB of test data, G11).
 | 2026-12-10 | a few probes on ~0.1 MB | 0.0015 GB | 0.00 |
 | 2026-12-11 | 610 benchmark lake queries (metrics of 3 benchmarks) on ~1 MB of lake data | 0.0723 GB | 0.0005 |
 
-_Pending: load volume, day 1 and day 2 meters._
+**Meters of the test** (Consumption usage-details API, by resource group, meter and day, read 2026-12-17 ~09:00 UTC; the
+Cost Management query API answered 429 to 7 attempts over 30 minutes):
+
+| Day | Lake activity that day | Meter | Quantity | Cost (USD) | Per GB |
+|---|---|---|---|---|---|
+| 2026-12-14 | Load of ~10.1 GB of JSON (20.27 M rows) | Data lake ingestion Data Processed | 3.88 GB | 0.2423 | 0.0625 (list) |
+| 2026-12-14 | Two counts on the table during the load, benchmarks A and B (experiment 07), checks | Data lake query Data Analyzed | 20.85 GB | 0.1303 | 0.00625 (list) |
+| **2026-12-15** | **Only** 3 × `count` over 72 h | Data lake query Data Analyzed | **12.49 GB** | **0.0781** | 0.00625 |
+| **2026-12-16** | **Only** 3 × `count` over the last 6 h (no rows in range) | Data lake query Data Analyzed | **no row** (provisional) | — | — |
 
 ## Conclusion
 
-_Pending._
+Q2.3, for this table: **a full scan of 20.27 million rows was billed 4.16 GB analyzed, $0.026 at list price**, about the
+table's billed ingested size (3.88 GB; the lake bills ~38% of the JSON sent). A `count`, which reads no column, was
+billed for the whole table: the GB analyzed follows the data in the time range, not the columns used. Per GB: ingestion
+$0.0625, query $0.00625, matching the public list prices of [pricing.json](../../eval/pricing.json).
+
+**Provisional, to confirm on 2026-12-18:** queries whose time range holds no data had no billed row the next morning,
+which suggests the time filter keeps the lake from analyzing data outside the range: the agent's `lookback_hours` and
+the router's split then bound the lake cost.
+
+For the agent: an investigation ran 16 to 26 lake queries on tables of ~1 MB (experiment 07). On a customer lake, each
+query's cost is about $0.00625 per GB of the table's data in its time range; a 30-day query on a source ingesting 10 GB a
+day (billed size) would cost about $1.9, so the expansion's count-first design and short look-backs matter most.

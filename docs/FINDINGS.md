@@ -86,6 +86,15 @@ instead of 22, 93 s instead of 132 s); the reference question became slower (221
 sources. The facts and playbooks were written by people who know the scenario: an upper bound, to retest on questions
 the playbooks weren't written for.
 
+### Q2.3 — What does a lake query cost, on the billing meter?
+
+**Answered for a 10 GB test table** ([08](experiments/08-lake-query-cost.md)). 20.27 million synthetic firewall rows
+(10.1 GB of JSON) were billed 3.88 GB of lake ingestion ($0.24). On a day with only three full-table counts, the meter
+showed 12.49 GB analyzed: 4.16 GB, $0.026 per query at list price ($0.00625 per GB), about the table's billed size even
+though a count reads no column. Queries over a time range holding no data showed no billed volume the next morning
+(provisional). A query's cost therefore follows the data in its time range: short look-backs and the count-first
+expansion are what keep lake cost low.
+
 ## What we would do differently
 
 - Test data can't be backdated more than 2 days (G24): history beyond the Analytics retention is shown only in unit tests.

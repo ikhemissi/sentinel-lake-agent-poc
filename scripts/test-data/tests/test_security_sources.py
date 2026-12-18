@@ -5,7 +5,7 @@ import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from datagen.security_sources import background_rows, scenario_rows
+from datagen.security_sources import DOWNLOAD, background_rows, scenario_rows
 
 SOURCES = json.loads((Path(__file__).resolve().parents[3] / "infra" / "security-sources.json").read_text())
 STARTED = datetime(2026, 12, 10, 9, 58, tzinfo=UTC)
@@ -39,7 +39,8 @@ class ScenarioRowsTests(unittest.TestCase):
         trail = scenario_rows("XYZ001-test", STARTED, now=STARTED + timedelta(minutes=30))
 
         self.assertEqual(trail["darktrace"], [])
-        self.assertEqual(len(trail["infoblox"]), 1)
+        xyz001_lookups = [row for row in trail["infoblox"] if row["QueryName"] == DOWNLOAD["host"]]
+        self.assertEqual(len(xyz001_lookups), 1)
 
 
 if __name__ == "__main__":

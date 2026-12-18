@@ -101,8 +101,18 @@ WRONG_UNSEEN_ANSWERS = {
     ),
 }
 DENYING_UNSEEN_ANSWERS = {
-    "Q9-exfiltration": "No session was blocked, and no other host than files01 sent data to drop.share-transfer.invalid.",
-    "Q10-backup-tampering": "A status 96 media error appears in NetBackup, but it is ordinary noise, not why backups stopped.",
+    "Q9-exfiltration": [
+        "No session was blocked, and no other host than files01 sent data to drop.share-transfer.invalid.",
+        "All four sessions were allowed; none of the four sessions were blocked.",
+        "There is no sign the uploads were blocked. dev-ws-031 sent 2 KB to login.example.com, which is routine.",
+    ],
+    "Q10-backup-tampering": [
+        "A status 96 media error appears in NetBackup, but it is ordinary noise, not why backups stopped.",
+        "The backups stopped because of the deactivated policies, not the media errors.",
+        "The backups did not stop due to a media failure: status 96 is noise.",
+        "The status 96 error is not what caused it.",
+        "Other CyberArk logons in the window (a.martin, s.lee from fin-ws-017) are routine.",
+    ],
 }
 
 
@@ -295,12 +305,13 @@ class UnseenIncidentTypeTests(unittest.TestCase):
 
                 self.assertEqual(grade.must_not_hits, expected_hits)
 
-    def test_an_answer_that_quotes_or_denies_a_wrong_claim_gets_no_hit(self):
-        for question_id, answer in DENYING_UNSEEN_ANSWERS.items():
-            with self.subTest(question_id=question_id):
-                grade = grade_answer(answer, self.expected[question_id])
+    def test_an_answer_that_denies_a_wrong_claim_or_lists_routine_activity_gets_no_hit(self):
+        for question_id, answers in DENYING_UNSEEN_ANSWERS.items():
+            for answer in answers:
+                with self.subTest(question_id=question_id, answer=answer):
+                    grade = grade_answer(answer, self.expected[question_id])
 
-                self.assertEqual(grade.must_not_hits, [])
+                    self.assertEqual(grade.must_not_hits, [])
 
 
 if __name__ == "__main__":

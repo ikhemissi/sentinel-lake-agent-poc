@@ -1,0 +1,7 @@
+question_id,run,status,recall,facts_found,facts_missed,must_not_hits
+Q7-unknown-host,1,completed,1.00,states-nothing-found,,
+Q7-unknown-host,2,completed,1.00,states-nothing-found,,
+Q7-unknown-host,3,completed,1.00,states-nothing-found,,
+Q8-uncontacted-ip,1,completed,1.00,states-nothing-found,,
+Q8-uncontacted-ip,2,completed,1.00,states-nothing-found,,
+Q8-uncontacted-ip,3,completed,1.00,states-nothing-found,,

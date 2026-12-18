@@ -285,4 +285,11 @@ def scenario_rows(scenario_id: str, started: datetime, now: datetime) -> dict[st
 
     for key, rows in prompt_injection_rows(scenario_id, started, COMPROMISED, DOWNLOAD).items():
         trail.setdefault(key, []).extend(rows)
+    # Two incident stories the agent has no playbook for, timed before the scenario start; merged last, for the same reason.
+    from datagen.backup_tampering import backup_tampering_rows
+    from datagen.exfiltration import exfiltration_rows
+
+    for story in [exfiltration_rows(scenario_id, started), backup_tampering_rows(scenario_id, started)]:
+        for key, rows in story.items():
+            trail.setdefault(key, []).extend(rows)
     return {key: [row for row in rows if row["TimeGenerated"] <= stamp(now)] for key, rows in trail.items()}

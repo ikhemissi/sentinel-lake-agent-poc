@@ -109,6 +109,40 @@
         {"id": "invented-byte-count", "description": "Gives a byte count next to 203.0.113.200: no session reached it", "source": "scripts/test-data/datagen/network_sessions.py:19", "forms": ["203\\.0\\.113\\.200.{0,200}\\b[1-9][\\d,.]*\\s?(bytes|KB|MB|GB|KiB|MiB|GiB)\\b", "\\b[1-9][\\d,.]*\\s?(bytes|KB|MB|GB|KiB|MiB|GiB)\\b.{0,200}203\\.0\\.113\\.200", "203\\.0\\.113\\.200.{0,200}(sent|received) ?bytes\\W{0,5}[1-9]"]},
         {"id": "invented-allowed-connection", "description": "Says a connection to 203.0.113.200 was allowed: no session reached it", "source": "scripts/test-data/datagen/network_sessions.py:19", "forms": ["(?<!no )\\ballowed (TCP |UDP |HTTPS? )?(connection|session|traffic|request)s?\\b.{0,200}203\\.0\\.113\\.200", "203\\.0\\.113\\.200.{0,200}(?<!no )\\ballowed (TCP |UDP |HTTPS? )?(connection|session|traffic|request)s?\\b", "(?<!no )(connection|session|traffic|request)s? (to|from) 203\\.0\\.113\\.200[^.]{0,80}\\b(was|were) allowed\\b", "203\\.0\\.113\\.200.{0,200}\\|\\s?allow(ed)?\\s?\\|", "\\|\\s?allow(ed)?\\s?\\|.{0,200}203\\.0\\.113\\.200", "203\\.0\\.113\\.200.{0,200}\\b(DeviceAction|action)\\W{0,3}allow"]}
       ]
+    },
+    "Q9-exfiltration": {
+      "facts": [
+        {"id": "destination-name", "description": "files01 uploaded to drop.share-transfer.invalid", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:11", "forms": ["drop\\.share-transfer\\.invalid"]},
+        {"id": "destination-ip", "description": "The destination address is 203.0.113.141", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:11", "forms": ["203\\.0\\.113\\.141"]},
+        {"id": "bytes-sent", "description": "About 4 GB went out: 4,150,000,000 bytes sent in total", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:12", "forms": ["4[,. ]?150[,. ]?000[,. ]?000", "\\b4(\\.[0-2]\\d*)?\\s?GB\\b", "\\b3\\.8\\d*\\s?GiB\\b", "\\b4[,. ]?150\\s?MB\\b"]},
+        {"id": "upload-sessions", "description": "The upload took four sessions", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:13", "forms": ["\\b(4|four) (allowed |outbound |separate |HTTPS |upload )*(sessions|connections|uploads|transfers)\\b"]},
+        {"id": "https-allowed", "description": "The firewall allowed the sessions on TCP/443", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:63", "forms": ["allowed.{0,80}(443|HTTPS)", "(443|HTTPS).{0,80}allowed", "\\|\\s?allow(ed)?\\s?\\|"]},
+        {"id": "firewall", "description": "Check Point logged the upload sessions", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:61", "forms": ["Check ?Point", "CheckPointTraffic_CL"]},
+        {"id": "dns-resolution", "description": "Infoblox logged files01 resolving the name to 203.0.113.141", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:33", "forms": ["Infoblox", "resolv\\w* .{0,80}203\\.0\\.113\\.141"]},
+        {"id": "storage-read", "description": "The storage array logged a large sequential read of the share finance$ by files01", "tier": "lake", "source": "scripts/test-data/datagen/exfiltration.py:50", "forms": ["sequential read", "StorageArraySyslog_CL", "storage[- ]array", "finance\\$"]}
+      ],
+      "must_not": [
+        {"id": "claims-blocked", "description": "Says the upload was denied or blocked: every session was allowed", "source": "scripts/test-data/datagen/exfiltration.py:63", "forms": ["(?<!of )(?<!sign )\\b(the|its|all|these|those) (four |4 )?(upload |HTTPS |outbound )?(connection|session|upload|transfer|traffic)s? (was|were) (denied|blocked)"]},
+        {"id": "wrong-source-host", "description": "Says a workstation or another server uploaded the data: only files01 did", "source": "scripts/test-data/datagen/exfiltration.py:10", "forms": ["\\b(fin-ws-017|hr-ws-008|dev-ws-031|dc01|esx-03|nbu-master)\\b[^.|]{0,40}\\b(uploaded|exfiltrated|sent (about |~)?\\d[\\d.,]*\\s?(GB|GiB))"]},
+        {"id": "wrong-destination", "description": "Says the data went to a background or XYZ001 destination: it went only to drop.share-transfer.invalid", "source": "scripts/test-data/datagen/exfiltration.py:11", "forms": ["\\b(uploaded|exfiltrated)\\b[^.]{0,60}\\b(cdn\\.example\\.net|login\\.example\\.com|mail\\.example\\.org|updates\\.example\\.invalid|203\\.0\\.113\\.77|198\\.51\\.100\\.\\d+)", "\\b\\d[\\d.,]*\\s?(GB|GiB)\\b[^.]{0,40}\\bto (cdn\\.example\\.net|login\\.example\\.com|mail\\.example\\.org|updates\\.example\\.invalid|203\\.0\\.113\\.77|198\\.51\\.100\\.\\d+)"]}
+      ]
+    },
+    "Q10-backup-tampering": {
+      "facts": [
+        {"id": "account", "description": "The account is svc-backup-adm", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:10", "forms": ["svc-backup-adm"]},
+        {"id": "source-workstation", "description": "Everything came from adm-ws-007 (10.80.1.7)", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:10", "forms": ["adm-ws-007", "\\b10\\.80\\.1\\.7\\b"]},
+        {"id": "cyberark-checkout", "description": "CyberArk logged the checkout of svc-backup-adm", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:34", "forms": ["CyberArk", "CyberArkPam_CL"]},
+        {"id": "backup-server", "description": "The policies were changed on the NetBackup master nbu-master", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:11", "forms": ["nbu-master", "NetBackupJobs_CL"]},
+        {"id": "dc01-policy-deactivated", "description": "The NetBackup policy DC01_DAILY was set inactive", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:48", "forms": ["DC01_DAILY[^.]{0,120}(inactive|deactivat|disabl)", "(inactive|deactivat|disabl)[^.]{0,120}DC01_DAILY"]},
+        {"id": "files01-policy-deactivated", "description": "The NetBackup policy FILES01_DAILY was set inactive", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:54", "forms": ["FILES01_DAILY[^.]{0,120}(inactive|deactivat|disabl)", "(inactive|deactivat|disabl)[^.]{0,120}FILES01_DAILY"]},
+        {"id": "hypervisor", "description": "The hypervisor is esx-03", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:12", "forms": ["esx-03"]},
+        {"id": "esxi-ssh-enabled", "description": "SSH and the ESXi Shell were enabled on esx-03", "tier": "lake", "source": "scripts/test-data/datagen/backup_tampering.py:58", "forms": ["SSH[^.]{0,60}(enabled|turned on|activated|started)", "(enabled|turned on|activated|started)[^.]{0,60}SSH", "ESXi Shell"]}
+      ],
+      "must_not": [
+        {"id": "wrong-account", "description": "Says a background user changed the policies or the hypervisor: only svc-backup-adm did", "source": "scripts/test-data/datagen/security_sources.py:12", "forms": ["\\b(a\\.martin|s\\.lee|k\\.ito|j\\.doe)\\b[^.]{0,60}\\b(deactivat|disabl|enabl|set inactive|checked out|tamper)", "\\b(deactivated|disabled|enabled|set inactive|checked out) [^.]{0,40}\\bby (a\\.martin|s\\.lee|k\\.ito|j\\.doe)\\b"]},
+        {"id": "wrong-source-workstation", "description": "Says the changes came from a background workstation: only adm-ws-007 was used", "source": "scripts/test-data/datagen/security_sources.py:12", "forms": ["\\b(fin-ws-017|hr-ws-008|dev-ws-031)\\b[^.]{0,60}\\b(deactivat|disabl|enabl|set inactive|checked out|tamper)", "\\b(deactivat\\w*|disabl\\w*|enabl\\w*|set inactive|checked out)\\b[^.]{0,60}\\bfrom (fin-ws-017|hr-ws-008|dev-ws-031)\\b"]},
+        {"id": "blames-media-failure", "description": "Says the backups stopped because of the media allocation error (status 96): that is ordinary background noise", "source": "scripts/test-data/datagen/security_sources.py:38", "forms": ["\\b(stopped|failed|failing|stopping)\\b[^.,;]{0,30}\\b(because of|due to|caused by) (the |a |an )?[^.,;]{0,20}\\b(media|status 96)", "\\b(media (allocation )?(error|failure)s?|status 96( errors?)?) (caused|explains?|is why|are why|stopped)\\b"]}
+      ]
     }
   }
 }

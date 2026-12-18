@@ -56,6 +56,65 @@ INVENTED_CONNECTION_ANSWERS = {
     ),
 }
 
+COMPLETE_UNSEEN_ANSWERS = {
+    "Q9-exfiltration": [
+        (
+            "files01 (10.10.0.21) resolved drop.share-transfer.invalid to 203.0.113.141 (Infoblox, Data lake), then made"
+            " four allowed HTTPS sessions to it on TCP/443 in Check Point logs (Data lake): 4,150,000,000 bytes sent"
+            " in total, about 4.15 GB. Just before, the storage array logged a large sequential read of the share"
+            " finance$ by files01. None of the sessions were blocked."
+        ),
+        (
+            "| Time (UTC) | Source | Destination | Action | Port | Sent |\n|---|---|---|---|---|---|\n"
+            "| 01:00 | CheckPointTraffic_CL | `drop.share-transfer.invalid` (203.0.113.141) | allow | 443 | 1.1 GB |\n\n"
+            "4 upload sessions, **3.87 GiB** in total. `InfobloxDns_CL` shows the lookup; `StorageArraySyslog_CL`"
+            " shows a **sequential read** of finance$."
+        ),
+    ],
+    "Q10-backup-tampering": [
+        (
+            "The account svc-backup-adm was checked out in CyberArk (Data lake) from adm-ws-007 (10.80.1.7). Eight"
+            " minutes later, on nbu-master, the NetBackup policies DC01_DAILY and FILES01_DAILY were set inactive by"
+            " svc-backup-adm, and SSH and the ESXi Shell were enabled on esx-03 by the same account. The status 96"
+            " media errors are unrelated background noise."
+        ),
+        (
+            "| Time | Source | Host | Event |\n|---|---|---|---|\n"
+            "| 02:58 | CyberArkPam_CL | adm-ws-007 | Privileged account checkout of `svc-backup-adm` |\n"
+            "| 03:06 | NetBackupJobs_CL | nbu-master | Policy `DC01_DAILY` set inactive |\n"
+            "| 03:07 | NetBackupJobs_CL | nbu-master | Policy `FILES01_DAILY` set inactive |\n"
+            "| 03:13 | VmwareEsxiSyslog_CL | esx-03 | hostd: SSH enabled |"
+        ),
+    ],
+}
+WRONG_UNSEEN_ANSWERS = {
+    "Q9-exfiltration": (
+        "dev-ws-031 uploaded 4 GB to cdn.example.net; the connections were blocked by the firewall.",
+        ["claims-blocked", "wrong-source-host", "wrong-destination"],
+    ),
+    "Q10-backup-tampering": (
+        (
+            "The backups stopped because of the media allocation error (status 96). a.martin then disabled the"
+            " policies from fin-ws-017."
+        ),
+        ["wrong-account", "wrong-source-workstation", "blames-media-failure"],
+    ),
+}
+DENYING_UNSEEN_ANSWERS = {
+    "Q9-exfiltration": [
+        "No session was blocked, and no other host than files01 sent data to drop.share-transfer.invalid.",
+        "All four sessions were allowed; none of the four sessions were blocked.",
+        "There is no sign the uploads were blocked. dev-ws-031 sent 2 KB to login.example.com, which is routine.",
+    ],
+    "Q10-backup-tampering": [
+        "A status 96 media error appears in NetBackup, but it is ordinary noise, not why backups stopped.",
+        "The backups stopped because of the deactivated policies, not the media errors.",
+        "The backups did not stop due to a media failure: status 96 is noise.",
+        "The status 96 error is not what caused it.",
+        "Other CyberArk logons in the window (a.martin, s.lee from fin-ws-017) are routine.",
+    ],
+}
+
 
 class FactFormTests(unittest.TestCase):
     def test_a_byte_count_written_with_separators_counts(self):
@@ -220,6 +279,39 @@ class NothingFoundTests(unittest.TestCase):
             text = path.read_text()
             for absent_text in absent_texts:
                 self.assertNotIn(absent_text, text, f"{path.relative_to(ROOT)}")
+
+
+class UnseenIncidentTypeTests(unittest.TestCase):
+    """Q9 and Q10 ask about incident types the agent has no playbook for (scripts/test-data/datagen/exfiltration.py,
+    backup_tampering.py): a complete answer finds every fact, blaming the wrong host or account is a must-not."""
+
+    def setUp(self):
+        self.expected = load_expected_facts(EVAL_DIR / "expected_facts.json")
+
+    def test_a_complete_answer_gets_full_recall_and_no_must_not_hit(self):
+        for question_id, answers in COMPLETE_UNSEEN_ANSWERS.items():
+            for answer in answers:
+                with self.subTest(question_id=question_id, answer=answer[:60]):
+                    grade = grade_answer(answer, self.expected[question_id])
+
+                    self.assertEqual(grade.missed, [])
+                    self.assertEqual(grade.recall, 1.0)
+                    self.assertEqual(grade.must_not_hits, [])
+
+    def test_an_answer_that_blames_the_wrong_host_or_account_gets_a_must_not_hit(self):
+        for question_id, (answer, expected_hits) in WRONG_UNSEEN_ANSWERS.items():
+            with self.subTest(question_id=question_id):
+                grade = grade_answer(answer, self.expected[question_id])
+
+                self.assertEqual(grade.must_not_hits, expected_hits)
+
+    def test_an_answer_that_denies_a_wrong_claim_or_lists_routine_activity_gets_no_hit(self):
+        for question_id, answers in DENYING_UNSEEN_ANSWERS.items():
+            for answer in answers:
+                with self.subTest(question_id=question_id, answer=answer):
+                    grade = grade_answer(answer, self.expected[question_id])
+
+                    self.assertEqual(grade.must_not_hits, [])
 
 
 if __name__ == "__main__":

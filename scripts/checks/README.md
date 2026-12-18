@@ -10,7 +10,8 @@ Scripts that call the deployed pieces directly, outside the agent, to check them
 
 [query_identity.py](query_identity.py) picks the identity: the Azure CLI user, or the hunting test app
 (`infra/hunting-test-app.tf`), which holds the agent's permissions app-only; its secret is read from Key Vault and never
-printed. The test app is removed after experiment 08.
+printed. The test app was removed on 2026-12-18: to use `QUERY_IDENTITY=hunting-test` again, restore
+`infra/hunting-test-app.tf` from git history (commit 5cddd69) and run `azd provision`.
 
 ## Why it is built this way
 

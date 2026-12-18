@@ -115,7 +115,7 @@ sequenceDiagram
 | Can the agent use the Sentinel MCP server with its own identity? | **No**: the MCP server's tools need a signed-in user (401 otherwise). The agent reads the lake with its own identity through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
 | Can "Analytics first, lake when needed" be decided in code? | **Yes**: the router and `expand_to_lake`, unit-tested and traced; the agent rebuilt XYZ001 from 8 sources, each fact from the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
 | What does it cost, how long does it take? | **$0.001–0.014 of model tokens** per investigation at public list price; **17 s** (Analytics only) **to 4 min** (many sources). Lake queries take most of the time; their cost depends on the GB read, to measure on real volumes ([04](docs/experiments/04-benchmark.md)) |
-| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 44 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
+| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 45 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
 | How good are the answers? | **Graded by code against expected facts:** all facts on incident, process and destination questions from the start; the account and cross-source questions went from 0.67 and 0.83 to **1.00 in every run** once the agent had two incident-type playbooks (skills), at the same or lower cost. Table descriptions alone didn't change the answers ([06](docs/experiments/06-entity-mapping-tests.md), [07](docs/experiments/07-descriptions-and-skills.md)) |
 | Can five investigations run at once on 50k tokens per minute? | **Mixed questions, yes; heavy ones, no.** Streamed model calls hid the rate limit (3 of 5 failed); calling the model without streaming and retrying made 5 of 5 complete. Five cross-source investigations at once: 1 of 5, as a response running past ~300 s fails to save ([09](docs/experiments/09-concurrent-investigations.md)) |
 | Can the tools sit behind our own MCP server, without giving it the permissions? | **Yes**: the agent passes its own tokens to an MCP server on Azure Functions; same routing and cost, 18/18 benchmark runs; about 60 ms per tool call when warm, 8–11 s on a cold start ([05](docs/experiments/05-mcp-server.md)) |
@@ -160,8 +160,7 @@ Steps:
 3. Check the Sentinel MCP **Triage** collection in VS Code: **MCP: Add Server → HTTP →**
    `https://sentinel.microsoft.com/mcp/triage`, sign in, ask *"List the advanced hunting tables"*. The Data exploration
    collection and the lake KQL API answer `TenantNotFound` for these tenants ([G18](GOTCHAS.md)).
-4. Test data: `azd env get-values > .env`, then `PYTHONPATH=services/mcp-server:scripts/test-data:scripts/checks uv run python archive/send_lake_probe.py` (lake probe)
-   and `PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py` (incident XYZ001), then
+4. Test data: `azd env get-values > .env`, then `PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py` (incident XYZ001), then
    `scripts/test-data/load_network_sessions.py` (its network sessions, lake only) and `scripts/test-data/load_security_sources.py`
    (20 security sources with the XYZ001 trail). New lake tables take about 90 minutes
    to become queryable ([G5](GOTCHAS.md)).
@@ -189,7 +188,8 @@ azd up                                            # provision, then deploy the M
 Later changes: `azd provision --preview`, read the plan, then `azd provision`. If the preview fails with 403
 `AuthorizationFailure`, a tenant policy closed the state account: run `infra/scripts/bootstrap-tfstate.sh` first ([G35](GOTCHAS.md)).
 
-Tear it down when the spike ends: `azd down --purge`. Before that, the hunting test app ([hunting-test-app.tf](infra/hunting-test-app.tf)) can be removed on its own: delete the file, then `azd provision`. It deletes the SIEM workspace and its tables; the tenant's Defender
+Tear it down when the spike ends: `azd down --purge`. The early test resources (the lake probe table and the hunting test app of experiments 00, 01 and 08) were removed on
+2026-12-18; `infra/lake-probe.tf` and `infra/hunting-test-app.tf` are in git history (commit 5cddd69). `azd down` deletes the SIEM workspace and its tables; the tenant's Defender
 settings stay. Whether the lake's billing switch ends with the workspace is not documented (assumption: yes).
 
 ## Repository layout

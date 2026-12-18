@@ -36,7 +36,7 @@ def main() -> None:
         if os.environ.get("TRAIL_ONLY") == "1":
             rows = [row for row in rows if row["TimeGenerated"] >= os.environ["TRAIL_SINCE"]]
         else:
-            rows += background_rows(source, scenario_id, now, BACKGROUND_HOURS, BACKGROUND_ROWS_PER_HOUR, seed=42)
+            rows = rows + background_rows(source, scenario_id, now, BACKGROUND_HOURS, BACKGROUND_ROWS_PER_HOUR, seed=42)
         if not rows:
             continue
         target = ingestion[source["key"]]

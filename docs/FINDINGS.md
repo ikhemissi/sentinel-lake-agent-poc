@@ -94,9 +94,10 @@ the playbooks weren't written for.
 **Answered for a 10 GB test table** ([08](experiments/08-lake-query-cost.md)). 20.27 million synthetic firewall rows
 (10.1 GB of JSON) were billed 3.88 GB of lake ingestion ($0.24). On a day with only three full-table counts, the meter
 showed 12.49 GB analyzed: 4.16 GB, $0.026 per query at list price ($0.00625 per GB), about the table's billed size even
-though a count reads no column. Queries over a time range holding no data showed no billed volume the next morning
-(provisional). A query's cost therefore follows the data in its time range: short look-backs and the count-first
-expansion are what keep lake cost low.
+though a count reads no column. Queries over a time range holding no data were billed nothing (confirmed two days later). A query's cost therefore follows the data in its time range. The expansion's first step counts hits in every
+lake-only table with a column for the entity, so each table's data in the look-back is billed on every expansion: on
+17 Dec, 58 expansions read about 3.1 GB each of the 10 GB table without naming it (179.6 GB, $1.12). Short look-backs
+and limiting which tables an expansion counts are what keep lake cost low.
 
 ### Q2.4 — How does the agent behave with 5 investigations at once?
 

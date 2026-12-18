@@ -1,6 +1,6 @@
 # 09 — Five investigations at once on one 50k tokens-per-minute deployment
 
-**Date:** 2026-12-17 · **Answers:** Q2.4 · **Versions:** agent versions 15 (as in experiment 07) to 21, Microsoft Agent
+**Date:** 2026-12-17, round 4 on 2026-12-18 · **Answers:** Q2.4 · **Versions:** agent versions 15 (as in experiment 07) to 21, Microsoft Agent
 Framework 1.27.0 with `agent-framework-foundry-hosting` 1.0.0b261208, OpenAI Python SDK 3.66.0, gpt-6-luna
 `2026-09-22` (Data Zone Standard, capacity 50: 50,000 tokens and 50 requests per minute), MCP server at `114678c`
 
@@ -46,6 +46,7 @@ sequential runs; refuted by failed runs or lower recall.
 | 2c. Five at once | 19: no streaming, 12 retries | **5/5** | 73, 87, 95, 204, 219 | 1.00, Q3 0.00 | `20261217T1951Z` |
 | 3. Q6 five times | 19 | 1/5 | 278; 4 failed at 303–305 | 1.00 | `20261217T1956Z` |
 | 3b. Q6 five times | 20: tool loop 210 s | 1/5 | 252; 4 failed at 305 | 0.50 | `20261217T2009Z` |
+| 4. Q6 five times, 2026-12-18 | 21, deployment at **250k** tokens per minute | **5/5** | 224, 234, 245, 259, 275 | 1.00 (0.92–1.00) | `20261218T2225Z` |
 
 **Rate limit inside the stream.** With sensitive data logged, the cause of round 2's failures was
 `openai.APIError: Model deployment rate limit exceeded … exceeded token rate limit`, raised while reading a streamed
@@ -74,6 +75,12 @@ limit is checked between steps, so it doesn't shorten a model call waiting on re
 Windows logon (0.67, as before the skills, experiment 07), and Q3 in round 2c queried other process tables, not the
 scenario's, and reported finding nothing (0.00; 1.00 in the three other rounds).
 
+**More capacity (round 4, 2026-12-18 22:25 UTC).** The deployment's capacity was raised from 50 to 250 (`MODEL_CAPACITY`,
+`azd provision`, preview: one in-place change; 250 of the 333 quota) and set back to 50 afterwards. Five Q6 runs at once
+all completed, with 20 rate-limit retries in total and prompt tokens peaking at 231k in one minute: the heaviest
+question still runs close to both the new limit and the ~300 s ceiling. Data Zone Standard bills per token, so the
+higher capacity cost nothing while idle.
+
 ## Conclusion
 
 - **Q2.4:** five investigations at once on 50k tokens per minute complete only once rate limits are retried, and
@@ -82,5 +89,7 @@ scenario's, and reported finding nothing (0.00; 1.00 in the three other rounds).
 - **Agent change kept:** model calls without streaming, 12 retries (GOTCHAS G42). Callers that need several heavy
   investigations at once need a larger deployment (the quota allows 333k here), a queue in front of the agent, or
   background responses, none tested here.
+- **With 250k tokens per minute, five heavy investigations at once completed (5/5, 224–275 s)**: sizing the deployment
+  for the concurrency is enough here, but with little margin (231k peak, runs within 25 s of the ceiling).
 - Not shown: the cause of the 401 after about 300 s (an inference: a per-request credential or time limit, not found
   in the documentation, G43); whether background mode avoids it; behaviour with more capacity.

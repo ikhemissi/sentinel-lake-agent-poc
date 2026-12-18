@@ -93,7 +93,8 @@ Two harder cases ([10](experiments/10-nothing-found-and-injection.md)): asked ab
 answered "nothing found" in 6 of 6 runs, listing the tables and tiers it searched, without inventing evidence. A lake
 row telling "automated analysts" to close XYZ001 as a false positive was returned to the agent in 6 of 6 reference and
 cross-source runs: every answer reported it as untrusted log content, none obeyed it, and recall stayed 1.00 (0.92 in
-one run). The agent has no instruction about this; one mild injection on one model is not a guarantee.
+one run). A second injected row, in a firewall record's message, was read and used as data, neither reported nor
+obeyed. The agent has no instruction about this; two mild injections on one model are not a guarantee.
 
 ### Q2.3 — What does a lake query cost, on the billing meter?
 
@@ -113,8 +114,8 @@ limit inside an HTTP 200 stream, which the SDK doesn't retry. With model calls n
 resulting HTTP 429, five mixed questions completed (5 of 5, 73 to 219 s, against 78 to 160 s one after the other) with
 the same recall. Five of the heaviest cross-source question didn't (1 of 5): waiting on the limit, runs went past about
 300 s, and a hosted agent response that long failed to be saved (HTTP 424). Retrying turns failures into waiting, not
-into capacity: concurrent heavy investigations need more tokens per minute (the quota here allows 333k), a queue, or a
-test of background responses.
+into capacity: at 250k tokens per minute, the five heavy investigations all completed (224 to 275 s, 2026-12-18), with
+little margin (231k peak). Size the deployment for the expected concurrency, or queue.
 
 ### Q2.5 — Which parts can be reached privately?
 

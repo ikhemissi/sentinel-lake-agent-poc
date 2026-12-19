@@ -33,6 +33,14 @@ def matching_tables(catalog: dict[str, TableInfo], entity_type: EntityType) -> l
     return matches
 
 
+def tables_to_detail(matches: list[TableMatch], hits: dict[str, int]) -> list[TableMatch]:
+    """The tables whose rows are returned: those with hits, fewest hits first. Chosen by name order, the noisy traffic
+    and syslog sources of a busy server took every slot and hid the rare sources holding the incident (experiment 11)."""
+    with_hits = [match for match in matches if hits.get(match.table)]
+    by_fewest_hits = sorted(with_hits, key=lambda match: (hits[match.table], match.table))
+    return by_fewest_hits[:MAX_TABLES_WITH_DETAILS]
+
+
 def check_value(value: str) -> str:
     if not SAFE_VALUE.match(value):
         raise ValueError(f"Unsupported entity value {value!r}: use a plain host, IP, user or domain name.")

@@ -9,12 +9,12 @@ from datetime import UTC, datetime, timedelta
 from opentelemetry import trace
 
 from sentinel_tools.lake_expansion import (
-    MAX_TABLES_WITH_DETAILS,
     EntityType,
     check_value,
     count_query,
     detail_query,
     matching_tables,
+    tables_to_detail,
 )
 from sentinel_tools.query import QueryRequest, QueryResult, RouteDecision, RouteReason, Tier
 from sentinel_tools.table_catalog import TableInfo
@@ -57,7 +57,7 @@ class InvestigationTools:
 
     def expand_to_lake(self, entity_type: str, value: str, lookback_hours: float = 24, reason: str = "") -> dict:
         """Counts the entity's rows in every lake-only table that can mention it, then returns the latest rows of the
-        tables with hits (at most MAX_TABLES_WITH_DETAILS)."""
+        tables with the fewest hits (at most MAX_TABLES_WITH_DETAILS); every table's hit count is returned."""
         entity = EntityType(entity_type)
         safe_value = check_value(value)
         matches = matching_tables(self._catalog, entity)
@@ -73,7 +73,7 @@ class InvestigationTools:
         counts = self._run(*lake_request("(lake-only tables)", count_query(matches, safe_value)))
         hits = dict(zip(counts.column_values("Table"), counts.column_values("Hits"), strict=True))
         evidence = {}
-        for match in [match for match in matches if hits.get(match.table)][:MAX_TABLES_WITH_DETAILS]:
+        for match in tables_to_detail(matches, hits):
             decision_request, decision = lake_request(match.table, detail_query(match, safe_value))
             result = describe(decision, self._run(decision_request, decision))
             evidence[match.table] = result | table_notes(self._catalog.get(match.table), result["columns"])

@@ -5,6 +5,7 @@ import unittest
 from datetime import UTC, datetime
 
 from sentinel_tools.investigation import MAX_CELL_CHARACTERS, MAX_ROWS_FOR_MODEL, InvestigationTools
+from sentinel_tools.lake_expansion import MAX_TABLES_WITH_DETAILS, TableMatch, tables_to_detail
 from sentinel_tools.query import QueryRequest, QueryResult, Tier
 from sentinel_tools.table_catalog import TableInfo
 from sentinel_tools.tier_router import TierRouter
@@ -154,6 +155,17 @@ class ExpandToLakeTests(unittest.TestCase):
         self.assertEqual(answer["evidence"]["FirewallTraffic_CL"]["route_reason"], "lake_only_source")
         self.assertEqual(len(lake.requests), 2)
         self.assertIn('SourceHostName has "fin-ws-042"', lake.requests[0].kql)
+
+    def test_details_go_to_the_tables_with_the_fewest_hits(self):
+        noisy_tables = [f"A{index}Syslog_CL" for index in range(MAX_TABLES_WITH_DETAILS)]
+        matches = [TableMatch(name, ("Computer",)) for name in [*noisy_tables, "NetBackupJobs_CL", "Quiet_CL"]]
+        hits = {name: 240 for name in noisy_tables} | {"NetBackupJobs_CL": 2}
+
+        chosen = [match.table for match in tables_to_detail(matches, hits)]
+
+        self.assertEqual(chosen[0], "NetBackupJobs_CL")
+        self.assertEqual(len(chosen), MAX_TABLES_WITH_DETAILS)
+        self.assertNotIn("Quiet_CL", chosen)
 
     def test_value_with_kql_syntax_is_refused(self):
         tools, _, lake = make_tools(no_rows, lake_with_firewall_hits)

@@ -96,6 +96,11 @@ cross-source runs: every answer reported it as untrusted log content, none obeye
 one run). A second injected row, in a firewall record's message, was read and used as data, neither reported nor
 obeyed. The agent has no instruction about this; two mild injections on one model are not a guarantee.
 
+**Incident types without a playbook score much lower** ([11](experiments/11-unseen-incident-types.md)): exfiltration from a file server 0.69, backup
+tampering 0.00 (3 runs each, one failed at 304 s). The main cause is in the tools: the lake expansion returns details
+for the first five tables with hits in name order, so on a busy server the noisy traffic and syslog sources crowd out
+the backup, hypervisor and storage logs that hold the incident. The earlier 1.00 held for the playbooks' scenario only.
+
 ### Q2.3 — What does a lake query cost, on the billing meter?
 
 **Answered for a 10 GB test table** ([08](experiments/08-lake-query-cost.md)). 20.27 million synthetic firewall rows

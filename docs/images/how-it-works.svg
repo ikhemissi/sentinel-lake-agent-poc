@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="430" viewBox="0 0 1000 430" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>How it works: an analyst asks the hosted agent; the agent calls our MCP server with its own tokens; the server sends recent data to the Analytics tier and older or lake-only data to the data lake</title>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="430" fill="#ffffff"/>
+
+  <!-- Analyst -->
+  <rect x="20" y="150" width="130" height="90" rx="10" fill="#e8f1fb" stroke="#0f3d6e" stroke-width="1.5"/>
+  <text x="85" y="190" text-anchor="middle" font-size="17" font-weight="600" fill="#0f3d6e">Analyst</text>
+  <text x="85" y="214" text-anchor="middle" font-size="13" fill="#57606a">asks a question</text>
+
+  <!-- Agent -->
+  <rect x="200" y="110" width="230" height="170" rx="10" fill="#dbeafe" stroke="#0f3d6e" stroke-width="1.5"/>
+  <text x="315" y="142" text-anchor="middle" font-size="17" font-weight="600" fill="#0f3d6e">Hosted agent</text>
+  <text x="315" y="162" text-anchor="middle" font-size="13" fill="#57606a">Microsoft Foundry</text>
+  <text x="222" y="194" font-size="14" fill="#33475b">• its own Entra identity,</text>
+  <text x="236" y="212" font-size="14" fill="#33475b">no user, no secret</text>
+  <text x="222" y="236" font-size="14" fill="#33475b">• playbooks (skills) per</text>
+  <text x="236" y="254" font-size="14" fill="#33475b">kind of incident</text>
+
+  <!-- MCP server -->
+  <rect x="490" y="110" width="240" height="170" rx="10" fill="#dbeafe" stroke="#0f3d6e" stroke-width="1.5"/>
+  <text x="610" y="142" text-anchor="middle" font-size="17" font-weight="600" fill="#0f3d6e">Our MCP server</text>
+  <text x="610" y="162" text-anchor="middle" font-size="13" fill="#57606a">Azure Functions · no Sentinel role</text>
+  <text x="512" y="194" font-size="14" fill="#33475b">• decides the tier, in code</text>
+  <text x="512" y="218" font-size="14" fill="#33475b">• searches the lake for a</text>
+  <text x="526" y="236" font-size="14" fill="#33475b">host, IP, user or domain</text>
+  <text x="512" y="260" font-size="14" fill="#33475b">• runs as the agent</text>
+
+  <!-- Analytics tier -->
+  <rect x="800" y="40" width="180" height="140" rx="10" fill="#e8f1fb" stroke="#0f3d6e" stroke-width="1.5"/>
+  <text x="890" y="72" text-anchor="middle" font-size="17" font-weight="600" fill="#0f3d6e">Analytics tier</text>
+  <text x="890" y="98" text-anchor="middle" font-size="14" fill="#33475b">recent data, fast</text>
+  <text x="890" y="118" text-anchor="middle" font-size="14" fill="#33475b">~0.5 s per query</text>
+  <text x="890" y="150" text-anchor="middle" font-size="12" fill="#57606a">Log Analytics query API</text>
+
+  <!-- Data lake -->
+  <rect x="800" y="210" width="180" height="140" rx="10" fill="#e8f1fb" stroke="#0f3d6e" stroke-width="1.5"/>
+  <text x="890" y="242" text-anchor="middle" font-size="17" font-weight="600" fill="#0f3d6e">Data lake</text>
+  <text x="890" y="268" text-anchor="middle" font-size="14" fill="#33475b">long-term, cheap</text>
+  <text x="890" y="288" text-anchor="middle" font-size="14" fill="#33475b">3–10 s, billed per GB</text>
+  <text x="890" y="320" text-anchor="middle" font-size="12" fill="#57606a">Graph advanced hunting</text>
+
+  <!-- Arrows -->
+  <line x1="150" y1="195" x2="196" y2="195" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="430" y1="195" x2="486" y2="195" stroke="#57606a" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="460" y="76" text-anchor="middle" font-size="12" fill="#57606a">MCP call with</text>
+  <text x="460" y="92" text-anchor="middle" font-size="12" fill="#57606a">its own tokens</text>
+  <line x1="460" y1="98" x2="460" y2="188" stroke="#d0d7de" stroke-width="1" stroke-dasharray="3,3"/>
+  <path d="M730,170 L796,120" stroke="#57606a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="742" y="118" font-size="12" font-weight="600" fill="#0f3d6e">1 first</text>
+  <path d="M730,230 L796,270" stroke="#57606a" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <text x="742" y="300" font-size="12" font-weight="600" fill="#0f3d6e">2 when</text>
+  <text x="742" y="314" font-size="12" font-weight="600" fill="#0f3d6e">needed</text>
+
+  <!-- Footer -->
+  <rect x="20" y="372" width="960" height="44" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="500" y="399" text-anchor="middle" font-size="14" fill="#33475b">Every query is traced with its tier and reason · each answer says which tier each fact came from</text>
+</svg>

@@ -1,6 +1,6 @@
 ---
 name: unknown-incident-type
-description: Playbook for incidents and questions that no other playbook covers (for example data leaving the network, changes to infrastructure, backup or storage problems, an unexplained outage). Load it when no other skill matches.
+description: Playbook for incidents that no other playbook covers, such as data leaving the network, changes to infrastructure, backup or storage problems, or an unexplained outage. Don't load it for suspicious code on a host (encoded PowerShell, macros, scheduled tasks; use malicious-execution) or for an account's sign-ins (use account-activity).
 ---
 
 # Incident without a specific playbook
@@ -22,6 +22,8 @@ plausible explanation.
    destinations.
 5. **Find the actor:** for each change, the account and source device; then that account's privileged sessions and
    logons around that time.
-6. **Build the timeline** across sources, and say which sources you checked and found nothing in.
+6. **Follow the actor:** search every message column for the account name (`contains`) over the same period: what else
+   it changed, on which other systems (hypervisors, storage, directory), even ones the question doesn't name.
+7. **Build the timeline** across sources, and say which sources you checked and found nothing in.
 
 Never settle on a routine error as the cause before checking for a change made by an account around the same time.

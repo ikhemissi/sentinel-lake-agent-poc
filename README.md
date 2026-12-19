@@ -1,74 +1,58 @@
-# Sentinel Data Lake agent POC: a Foundry hosted agent investigating incidents across the Sentinel Analytics tier and data lake
+# Sentinel investigation agent
+
+**An AI agent that investigates Microsoft Sentinel incidents with its own identity: fast Analytics data first, the
+cheaper data lake only when it needs it.** A spike on Microsoft Foundry hosted agents, an MCP server on Azure Functions
+and Microsoft Graph advanced hunting, with every result measured and every claim linked to its evidence.
+
+![How it works: the analyst asks the hosted agent, which has its own Entra identity and playbooks; the agent calls our MCP server on Azure Functions with its own tokens; the server queries the Analytics tier first and the data lake when needed; every query is traced with its tier and reason](docs/images/how-it-works.svg)
+
+## In 30 seconds
+
+- **It works, on its own identity.** A Foundry hosted agent investigates incidents with its Microsoft Entra agent
+  identity: no user sign-in, no secret. It rebuilt a multi-step attack from 8 log sources, each fact labelled with the
+  tier it came from ([03](docs/experiments/03-cross-source-investigation.md)).
+- **Cheap and fast enough.** $0.001 to $0.014 of model tokens per investigation at public list price; 17 seconds to 4
+  minutes. A full scan of a 10 GB lake table was billed $0.026 ([04](docs/experiments/04-benchmark.md),
+  [08](docs/experiments/08-lake-query-cost.md)).
+- **"Analytics first, lake when needed" is decided in code**, not by the model: a router and a lake expansion in our
+  MCP server, unit-tested and traced per query ([ADR-0003](docs/adr/ADR-0003-tier-routing.md)).
+- **Answers are graded by code against known facts.** 1.00 recall on the scenario the playbooks were written for;
+  "nothing found" when there is nothing; an instruction hidden in a log line reported, never obeyed. On incident types
+  it had no playbook for: **0.69 and 0.00 at first, 0.75 to 0.88** after two fixes, with wide spread between runs
+  ([07](docs/experiments/07-descriptions-and-skills.md), [10](docs/experiments/10-nothing-found-and-injection.md),
+  [11](docs/experiments/11-unseen-incident-types.md)).
+- **Five investigations at once** complete on a model deployment sized for them (250k tokens per minute); at 50k, the
+  heavy ones don't ([09](docs/experiments/09-concurrent-investigations.md)).
+
+Everything is synthetic test data in a test tenant. Full answers: [FINDINGS](docs/FINDINGS.md) · limits and quirks
+met on the way: [GOTCHAS](GOTCHAS.md) (46).
+
+## How it works
+
+
+- **Where a query runs.** The model picks the table and writes the KQL; the server decides the tier. A lake-only table
+  goes to the lake; otherwise the part of the time range inside the table's Analytics retention runs on Analytics and
+  only the older part on the lake. Each row comes back tagged with its tier and the reason.
+- **How the lake is searched.** When Analytics doesn't explain what happened, `expand_to_lake` takes one host, IP, user
+  or domain, finds every lake-only table with a column for it (read from the tables' own schemas), counts hits in all of
+  them with one query, then returns rows from the tables with the fewest hits: rare sources are the unusual ones.
+- **What to look for.** Short playbooks (agent skills) per kind of incident, plus a general one for the rest, and the
+  table and column descriptions the tools return with the rows ([ADR-0006](docs/adr/ADR-0006-entity-mapping-and-guidance.md)).
+- **Who can do what.** The agent sends its own tokens with each tool call, so queries run with its roles (Log Analytics
+  Reader, Graph `ThreatHunting.Read.All`); the MCP server itself holds no Sentinel permission
+  ([ADR-0005](docs/adr/ADR-0005-mcp-server.md)).
+
+Why not the Sentinel MCP server: its tools are built for assistants acting for a signed-in analyst; with the agent's
+own identity they answered 401 in this tenant, so the agent reads the lake through Graph advanced hunting, which
+returned lake-only tables in our tests ([01](docs/experiments/01-app-only-lake-access.md)).
+
+<details><summary>Full architecture</summary>
 
 ![Architecture: a Foundry hosted agent with its own identity loads an investigation playbook (skill) for the kind of incident and calls our MCP server on Azure Functions with its own tokens; the server reads the table metadata, queries the Analytics tier first and reaches the Sentinel data lake through Microsoft Graph advanced hunting, finding entity columns from each table's schema; the Sentinel MCP Triage server reads the lake with a user token only](docs/images/architecture.svg)
 
-**The question.** Can an AI agent hosted in Microsoft Foundry investigate Microsoft Sentinel incidents on its own
-identity, looking at recent, fast data first and at cheaper long-term data only when it needs to, and what does each
-investigation cost and take?
+</details>
 
-**The answer.** Yes. The agent investigates with its own identity (no user sign-in, no secret), for **$0.001 to $0.014
-of model tokens** per investigation, in **17 seconds to 4 minutes**. For the long-term data it uses the **Microsoft
-Graph advanced hunting API**: the Sentinel MCP server, the standard way to connect AI tools to Sentinel, accepts only
-tools acting for a signed-in user. The agent's tools now run in **our own MCP server** on Azure Functions, which the
-agent calls with its own tokens. Details and evidence: [FINDINGS](docs/FINDINGS.md).
-
-**Status:** phase 1 answered (2026-12-11). Phase 2 in progress: our own MCP server, answer quality, lake
-query cost, concurrency and network isolation answered. The environment is still deployed for demos. Original question, word for word, in
-[QUESTIONS](docs/QUESTIONS.md).
-
-## Sentinel in two minutes
-
-| Term | In plain words |
-|---|---|
-| **Microsoft Sentinel** | Microsoft's cloud SIEM: it collects security logs from many sources, raises alerts and groups them into incidents |
-| **Workspace, table** | Sentinel stores logs in a Log Analytics *workspace*, one *table* per kind of log (`SecurityIncident`, firewall logs, …) |
-| **KQL** | Kusto Query Language, the query language for these tables (`SecurityIncident \| where Severity == "High"`) |
-| **Analytics tier** | Where recent data lives (here 90 days): indexed, fast to query, used by detection rules; you pay mostly at ingestion |
-| **Data lake tier** | Where long-term data lives (up to 12 years): cheap to store, slower to query, billed per GB a query reads. By default it also holds a copy of the Analytics data |
-| **Lake-only table** | A table sent only to the lake, for high-volume logs (firewalls, DNS, network devices) that would be too costly in Analytics |
-| **Advanced hunting** | Running KQL over Sentinel and Defender data; available in the Defender portal and through the **Microsoft Graph API** (`runHuntingQuery`), which can read lake tables too |
-| **Sentinel MCP server** | Microsoft's [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI tools ready-made Sentinel tools (list incidents, run a hunting query, …) |
-| **Foundry hosted agent** | An agent whose code runs inside Microsoft Foundry; here a Python [Agent Framework](https://learn.microsoft.com/agent-framework/) agent |
-| **Agent identity** | The Microsoft Entra identity Foundry gives each hosted agent; roles and permissions are granted to it, like to an app |
-
-## Where the data is and how the agent reaches it
-
-| Tier | What's there (in this POC) | Speed and cost | API the agent calls | Permission of the agent identity |
-|---|---|---|---|---|
-| Analytics | Incidents, alerts, process events, email, Windows events | ~0.5 s per query; no per-query charge | [Log Analytics query API](https://learn.microsoft.com/azure/azure-monitor/logs/api/overview) | *Log Analytics Reader* on the workspace |
-| Data lake | Firewall, DNS, network access, syslog sources, script archive (20 lake-only tables) and the copy of Analytics data | 3 to 10 s per query; billed per GB read | [Graph `runHuntingQuery`](https://learn.microsoft.com/graph/api/security-security-runhuntingquery) | Graph application permission `ThreatHunting.Read.All` |
-
-The agent doesn't call these APIs itself: it calls **our MCP server** (Azure Functions) and sends its own tokens with
-each call, so the queries above still run as the agent identity, with its roles; the server holds no Sentinel
-permission ([experiment 05](docs/experiments/05-mcp-server.md), [ADR-0005](docs/adr/ADR-0005-mcp-server.md)).
-
-Why not the Sentinel MCP server: in this tenant its *Triage* tools read both tiers but answered 401 to the agent's own
-identity, so they suit assistants acting for a signed-in analyst (they work, for example, from VS Code). Its *Data
-exploration* tools serve tenants onboarded to the data lake before September 2026 ([experiment 01](docs/experiments/01-app-only-lake-access.md)).
-
-## How the agent decides where to look
-
-The model decides **what** to look for; code in the MCP server decides **where**, and logs why. Two mechanisms
-([ADR-0003](docs/adr/ADR-0003-tier-routing.md)):
-
-1. **Same table, older data: the router.** Each query names a table and a time range. A lake-only table goes to the
-   lake. Otherwise the part of the range inside the table's Analytics retention runs on Analytics, and only the older
-   part on the lake. *Example:* "incidents of the last 120 days" with 90 days of Analytics retention runs days 0–90 on
-   Analytics and days 90–120 on the lake; each row comes back tagged with its tier.
-2. **Other sources: `expand_to_lake`.** When the Analytics evidence doesn't explain what happened, the model asks to
-   search the lake for one **host, IP address, user or domain**. Code finds every lake-only table with a column for it,
-   read from the table's own schema (ASIM field names, then name patterns), **counts** hits in all of them with one query, then reads rows only from the tables with hits (at most 5
-   tables, 20 rows each). *Example:* host `fin-ws-042` → 19 tables checked in one query, hits in DNS, firewall, network
-   access and network sessions → 5 detail queries.
-
-What to look for, per kind of incident, comes from **skills**: short playbooks the agent loads when the incident
-matches (suspicious code on a host, account activity), and from the table and column descriptions the tools return
-with the rows ([ADR-0006](docs/adr/ADR-0006-entity-mapping-and-guidance.md)).
-
-Every query is traced in Application Insights with its tier, reason, rows, bytes and duration; each run stops after
-30 tool calls or 300 seconds.
-
-## One investigation, step by step
+<details><summary>One investigation, step by step</summary>
 
 *"Investigate the incident XYZ001 and show me the script which was used to trigger it"*, on synthetic test data
 ([experiment 02](docs/experiments/02-reference-question.md), [03](docs/experiments/03-cross-source-investigation.md)):
@@ -108,37 +92,80 @@ sequenceDiagram
 | What else the host did | 19 lake-only sources, counted at once | Lake | `expand_to_lake`, because Analytics didn't show the network side |
 | DNS, firewall, network detail | the 4–5 tables with hits | Lake | Read only where the count found something |
 
-## What we learned
+</details>
 
-| Question | Answer |
+<details><summary>Sentinel in two minutes (glossary)</summary>
+
+| Term | In plain words |
 |---|---|
-| Can the agent use the Sentinel MCP server with its own identity? | **No**: the MCP server's tools need a signed-in user (401 otherwise). The agent reads the lake with its own identity through Graph advanced hunting instead ([01](docs/experiments/01-app-only-lake-access.md)) |
-| Can "Analytics first, lake when needed" be decided in code? | **Yes**: the router and `expand_to_lake`, unit-tested and traced; the agent rebuilt XYZ001 from 8 sources, each fact from the right tier ([03](docs/experiments/03-cross-source-investigation.md)) |
-| What does it cost, how long does it take? | **$0.001–0.014 of model tokens** per investigation at public list price; **17 s** (Analytics only) **to 4 min** (many sources). Lake queries take most of the time; their cost depends on the GB read, to measure on real volumes ([04](docs/experiments/04-benchmark.md)) |
-| What matters for production? | New lake data appears after ~90 min; Graph hunting looks back 30 days unless given a time range; lake queries take 3–10 s; runs need limits against the model's rate limit. All 46 findings in [GOTCHAS](GOTCHAS.md), consequences in [FINDINGS](docs/FINDINGS.md) |
-| How good are the answers? | **Graded by code against expected facts:** all facts on incident, process and destination questions from the start; the account and cross-source questions went from 0.67 and 0.83 to **1.00 in every run** once the agent had two incident-type playbooks (skills), at the same or lower cost. Table descriptions alone didn't change the answers. Asked about a host or IP not in the data, it says "nothing found" (6/6); a lake row telling it to close the incident was reported, never obeyed (6/6). **On incident types without a playbook, recall fell to 0.69 and 0.00**: the lake expansion showed the first five matching tables by name, hiding the rare sources; fewest-hits-first and a general playbook raised them to 0.88 and 0.75 ([11](docs/experiments/11-unseen-incident-types.md)); ([06](docs/experiments/06-entity-mapping-tests.md), [07](docs/experiments/07-descriptions-and-skills.md), [10](docs/experiments/10-nothing-found-and-injection.md)) |
-| Can five investigations run at once on 50k tokens per minute? | **Mixed questions, yes; heavy ones need more capacity.** Streamed model calls hid the rate limit (3 of 5 failed); calling the model without streaming and retrying made 5 of 5 complete. Five cross-source investigations at once: 1 of 5 at 50k (a response running past ~300 s fails to save), 5 of 5 at 250k ([09](docs/experiments/09-concurrent-investigations.md)) |
-| Can the tools sit behind our own MCP server, without giving it the permissions? | **Yes**: the agent passes its own tokens to an MCP server on Azure Functions; same routing and cost, 18/18 benchmark runs; about 60 ms per tool call when warm, 8–11 s on a cold start ([05](docs/experiments/05-mcp-server.md)) |
+| **Microsoft Sentinel** | Microsoft's cloud SIEM: it collects security logs from many sources, raises alerts and groups them into incidents |
+| **Workspace, table** | Sentinel stores logs in a Log Analytics *workspace*, one *table* per kind of log (`SecurityIncident`, firewall logs, …) |
+| **KQL** | Kusto Query Language, the query language for these tables (`SecurityIncident \| where Severity == "High"`) |
+| **Analytics tier** | Where recent data lives (here 90 days): indexed, fast to query, used by detection rules; you pay mostly at ingestion |
+| **Data lake tier** | Where long-term data lives (up to 12 years): cheap to store, slower to query, billed per GB a query reads. By default it also holds a copy of the Analytics data |
+| **Lake-only table** | A table sent only to the lake, for high-volume logs (firewalls, DNS, network devices) that would be too costly in Analytics |
+| **Advanced hunting** | Running KQL over Sentinel and Defender data; available in the Defender portal and through the **Microsoft Graph API** (`runHuntingQuery`), which can read lake tables too |
+| **Sentinel MCP server** | Microsoft's [Model Context Protocol](https://modelcontextprotocol.io) server that gives AI tools ready-made Sentinel tools (list incidents, run a hunting query, …) |
+| **Foundry hosted agent** | An agent whose code runs inside Microsoft Foundry; here a Python [Agent Framework](https://learn.microsoft.com/agent-framework/) agent |
+| **Agent identity** | The Microsoft Entra identity Foundry gives each hosted agent; roles and permissions are granted to it, like to an app |
 
-**Phase 2, in progress** ([QUESTIONS](docs/QUESTIONS.md) Q2.2–Q2.5): answer quality done (above; an upper bound, as facts and
-playbooks were written for this scenario); lake query cost measured on the billing meter on about
-10 GB ($0.026 per full scan; an expansion pays for every lake-only table it counts, about $0.02 each here); 5 investigations at once (above); network isolation.
+</details>
 
-## Documents
+<details><summary>Where the data is, and the API and permission for each tier</summary>
 
-| Document | Content |
+| Tier | What's there (in this POC) | Speed and cost | API the agent calls | Permission of the agent identity |
+|---|---|---|---|---|
+| Analytics | Incidents, alerts, process events, email, Windows events | ~0.5 s per query; no per-query charge | [Log Analytics query API](https://learn.microsoft.com/azure/azure-monitor/logs/api/overview) | *Log Analytics Reader* on the workspace |
+| Data lake | Firewall, DNS, network access, syslog sources, script archive (20 lake-only tables) and the copy of Analytics data | 3 to 10 s per query; billed per GB read | [Graph `runHuntingQuery`](https://learn.microsoft.com/graph/api/security-security-runhuntingquery) | Graph application permission `ThreatHunting.Read.All` |
+
+The agent doesn't call these APIs itself: it calls **our MCP server** (Azure Functions) and sends its own tokens with
+each call, so the queries above still run as the agent identity, with its roles; the server holds no Sentinel
+permission ([experiment 05](docs/experiments/05-mcp-server.md), [ADR-0005](docs/adr/ADR-0005-mcp-server.md)).
+
+Why not the Sentinel MCP server: in this tenant its *Triage* tools read both tiers but answered 401 to the agent's own
+identity, so they suit assistants acting for a signed-in analyst (they work, for example, from VS Code). Its *Data
+exploration* tools serve tenants onboarded to the data lake before September 2026 ([experiment 01](docs/experiments/01-app-only-lake-access.md)).
+
+</details>
+
+## Results
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Can the agent use the Sentinel MCP server with its own identity? | No: its tools need a signed-in user. Graph advanced hunting works with the agent's identity | [01](docs/experiments/01-app-only-lake-access.md) |
+| Can "Analytics first, lake when needed" be decided in code? | Yes: router and lake expansion, unit-tested, every query traced with tier and reason | [03](docs/experiments/03-cross-source-investigation.md) |
+| What does an investigation cost and take? | $0.001–0.014 of model tokens, 17 s–4 min; lake queries are the slow part (3–10 s each) | [04](docs/experiments/04-benchmark.md) |
+| Can the tools live in our own MCP server without its own permissions? | Yes: the agent passes its own tokens; ~60 ms per call warm, 8–11 s on a cold start | [05](docs/experiments/05-mcp-server.md) |
+| How good are the answers? | 1.00 recall on the playbooks' scenario; 0.75–0.88 on incident types without a playbook (from 0.69 and 0.00), with wide spread between runs; no invented evidence; hidden instructions not obeyed | [07](docs/experiments/07-descriptions-and-skills.md), [10](docs/experiments/10-nothing-found-and-injection.md), [11](docs/experiments/11-unseen-incident-types.md) |
+| What does a lake query cost? | $0.00625 per GB of data in its time range, whatever the columns; an empty range costs nothing; a lake expansion pays for every table it counts | [08](docs/experiments/08-lake-query-cost.md) |
+| Five investigations at once? | Yes once the model is called without streaming (rate limits are then retried) and sized for it: 5/5 at 250k tokens per minute | [09](docs/experiments/09-concurrent-investigations.md) |
+| What can be private? | Key Vault and storage behind a network security perimeter; Foundry, the workspaces and the agent's calls stay public with Entra authentication | [ADR-0007](docs/adr/ADR-0007-network-isolation.md) |
+
+## Try it
+
+You need a **test tenant**: Sentinel and its data lake are tenant-wide.
+
+| Need | Why |
 |---|---|
-| [PRD](docs/PRD.md) | Objectives, acceptance criteria, requirements, plan |
-| [Decisions](docs/adr/README.md) | MCP or API, authentication, tier routing, agent framework, our MCP server, entity mapping and investigation guidance |
-| [Gotchas](GOTCHAS.md) | Limits and quirks, with their status and source |
-| [Questions](docs/QUESTIONS.md) | What the spike must answer, the status of each question, and the blocking unknowns |
-| [Experiments](docs/experiments/README.md) | One file per experiment, numbered |
-| [Findings](docs/FINDINGS.md) | The answers, with links to the evidence |
-| [Retest plan](docs/RETEST-PLAN.md) | What to run again when a product changes |
-| [Demo runbook](docs/DEMO-RUNBOOK.md) | How to show the results |
-| [Benchmark results](eval/results/) | Per-run cost and latency (CSV) and reports |
+| A region with Sentinel, the data lake and Foundry Agent Service (for example `francecentral`) | [Sentinel regions](https://learn.microsoft.com/azure/sentinel/geographical-availability-data-residency), [Foundry regions](https://learn.microsoft.com/azure/foundry/agents/concepts/limits-quotas-regions) |
+| Owner on the subscription itself (not inherited) | Connecting Sentinel to the Defender portal ([G14](GOTCHAS.md)) |
+| Global Administrator or Security Administrator (PIM is fine) | Defender onboarding, and consent for the agent's Graph permission |
 
-## Run it yourself: tenant prerequisites and Sentinel setup
+```bash
+git clone https://github.com/ikhemissi/sentinel-lake-agent-poc && cd sentinel-lake-agent-poc && uv sync
+azd extension install azure.ai.agents azure.ai.projects
+azd env new sentinel-lake-poc --location francecentral
+azd provision --preview                  # read the plan
+azd up                                   # infrastructure, MCP server and agent
+azd env get-values > .env
+PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py   # incident XYZ001
+azd ai agent invoke sentinel-investigator "Investigate the incident XYZ001 and show me the script which was used to trigger it"
+```
+
+Before the first incident, save the analytics rule *XYZ001* once in the Defender portal (**Investigation & response →
+Detection → Analytics**, [G41](GOTCHAS.md)); new lake rows become readable after 20 to 90 minutes ([G5](GOTCHAS.md)).
+
+<details><summary>Full setup: Sentinel, the lake, test data, environment</summary>
 
 Checked on 2026-12-10 ([experiment 00](docs/experiments/00-environment.md)). Sentinel and its data lake are tenant-wide:
 use a test tenant.
@@ -171,7 +198,7 @@ Steps:
    Check the MCP server alone as the deployer: `PYTHONPATH=services/mcp-server:scripts/checks uv run python scripts/checks/check_mcp_server.py` (lake calls
    answer 403 for a user token, [G23](GOTCHAS.md)).
 
-## Environment
+### Environment
 
 The infrastructure is one Terraform root (`infra/`), one file per part, built from the modules in `infra/modules/`. azd runs the steps of `infra/hooks/<event>/` around it (state backend before, configuration after, a clean teardown).
 
@@ -192,7 +219,9 @@ Tear it down when the spike ends: `azd down --purge`. The early test resources (
 2026-12-18; `infra/lake-probe.tf` and `infra/hunting-test-app.tf` are in git history (commit 5cddd69). `azd down` deletes the SIEM workspace and its tables; the tenant's Defender
 settings stay. Whether the lake's billing switch ends with the workspace is not documented (assumption: yes).
 
-## Repository layout
+</details>
+
+## What's inside
 
 | Folder | What it is | Read |
 |---|---|---|
@@ -205,13 +234,16 @@ settings stay. Whether the lake's billing switch ends with the workspace is not 
 | [tests/contracts](tests/contracts) | What the two services must agree on (token header names) | — |
 | [archive](archive) | One-off probes from the first experiments, kept for the record | [README](archive/README.md) |
 
-## Run the scripts, tests and benchmark
+Lint and every folder's tests, no Azure needed: `bash scripts/check.sh`. Benchmark and grading: [eval](eval/README.md).
 
-```bash
-uv sync
-azd env get-values > .env           # settings for the scripts
-bash scripts/check.sh               # lint and every folder's unit tests, no Azure call
-PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py   # see each folder's README
-PYTHONPATH=services/mcp-server:eval uv run python eval/run_benchmark.py          # benchmark against the deployed agent
-PYTHONPATH=services/mcp-server:eval uv run python eval/build_report.py <stamp>   # report from telemetry, ~5 min after the runs
-```
+## Learn more
+
+| Document | What you'll find |
+|---|---|
+| [Findings](docs/FINDINGS.md) | The answer to each question, with links to the evidence |
+| [Experiments](docs/experiments/README.md) | One file per experiment: goal, steps, results, evidence |
+| [Gotchas](GOTCHAS.md) | 46 limits and quirks, each with its status and source |
+| [Decisions](docs/adr/README.md) | Why each design choice was made (ADRs) |
+| [Questions](docs/QUESTIONS.md) | What the spike set out to answer, and the status of each |
+| [Demo runbook](docs/DEMO-RUNBOOK.md) | How to show it, step by step |
+| [Retest plan](docs/RETEST-PLAN.md) | What to run again when a product or version changes |

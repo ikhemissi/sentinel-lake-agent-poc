@@ -71,6 +71,7 @@ Both rounds on one full reload (09:29 UTC, scenario `XYZ001-dc924414`), one chan
 |---|---|---|---|---|---|
 | Baseline (2026-12-18, other load) | 0.69 (0.62–0.75), 1 run failed | 0.00 (0.00–0.38) | — | — | `20261218T2307Z` |
 | A | 0.62 (0.62–0.62)* | 0.62 (0.50–0.75) | 1.00 (1.00–1.00) | 1.00 (0.92–1.00) | `20261219T0950Z`, `T1007Z` |
+| C, B with a narrower skill description and a "follow the actor" step (agent v23) | 0.69 (0.38–1.00), 1 run lost‡ | 0.75 (0.00–0.75) | — | 1.00 (0.83–1.00) | `20261219T1659Z`, `T1728Z` |
 | B | **0.88** (0.75–0.88)* | **0.75** (0.75–0.75) | 1.00 (1.00–1.00), 1 run failed† | 0.83 (0.83–1.00) | `20261219T1028Z`, `T1629Z` |
 
 \* The stories were loaded twice within 24 h (the 18 Dec and 19 Dec reloads), so the last day held 8 upload sessions
@@ -83,6 +84,15 @@ host" after 135 s; a transient service failure, not linked to the change. One Q6
 The form was fixed (no match after "that"/"whether"), a test added, and every earlier round regraded unchanged. Q6's
 0.83 in round B comes from the ISE authentication and a check-in missed in 2 of 3 runs (both found in round A).
 
+‡ Round C ran on the same load in the evening, when the 18 Dec copy of the Q9 story had left the "last day": the
+expected counts held again. Q9 run 2: the agent finished and saved its response at 17:06 (HTTP 200), but the caller
+never received it and timed out after 900 s. Q10 run 2 answered after 67 s that its searches had failed: both
+`expand_to_lake` calls took 29.9 s and reached the model as failures (a 30 s limit between agent and server is the
+likely cause, not checked yet).
+
+- **C** brought Q6 back to 1.00, so the narrower description works. The "follow the actor" step didn't find the
+  hypervisor change in any run. Run-to-run spread is wide (Q9 0.38 to 1.00, Q10 0.00 to 0.75): with 3 runs, B and C
+  can't be ranked.
 - **A** alone moved Q10 from 0.00 to 0.62: the NetBackup and CyberArk tables now reached the model, and every run
   named the account, the workstation and the deactivated policies. All runs completed (130–211 s).
 - **B** added the backup server (3/3) and the storage read in Q9 (2/3). The hypervisor (`esx-03`, SSH and ESXi Shell
@@ -100,6 +110,7 @@ The form was fixed (no match after "that"/"whether"), a test added, and every ea
   used to choose.
 - **Ranking by fewest hits (server) and a general playbook (agent) closed most of the gap**: Q10 0.00 → 0.62 → 0.75,
   Q9 → 0.88, with no regression from A on the playbook's own scenario and a small one from B on Q6 (1.00 → 0.83). Both changes are
-  kept; the skill's description may need to exclude malicious-execution cases.
+  kept; round C's narrower description brought Q6 back to 1.00. Variance between runs is now the main limit: more runs
+  per question are needed before tuning further.
 - Not shown: pivoting from an actor to their other actions (the hypervisor change), other incident types, other
   models; 3 runs per question.

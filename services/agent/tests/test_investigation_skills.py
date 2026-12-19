@@ -19,7 +19,7 @@ class InvestigationSkillsTests(unittest.TestCase):
     def test_both_playbooks_load_with_a_description(self):
         skills = load_skills()
 
-        self.assertEqual(sorted(skills), ["account-activity", "malicious-execution"])
+        self.assertEqual(sorted(skills), ["account-activity", "malicious-execution", "unknown-incident-type"])
         for skill in skills.values():
             self.assertTrue(skill.frontmatter.description)
 

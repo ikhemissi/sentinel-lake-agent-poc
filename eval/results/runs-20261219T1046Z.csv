@@ -1,0 +1,4 @@
+question_id,run,trace_id,started_utc,status,seconds,endpoint_input_tokens,endpoint_cached_input_tokens,endpoint_output_tokens,answer_characters
+Q1-reference,1,01ab970a8e84160cf61729bff9cfd0a0,2026-12-19T10:46:38Z,completed,148.0,754625,611294,19215,3294
+Q1-reference,2,f6cb88a6912a7cec87c412f6fd9229c2,2026-12-19T10:49:07Z,completed,164.5,658576,534944,18672,2589
+Q1-reference,3,dcbcbd533f5b825db83cc371982b9cd8,2026-12-19T10:51:53Z,completed,156.6,295518,231636,14441,2565

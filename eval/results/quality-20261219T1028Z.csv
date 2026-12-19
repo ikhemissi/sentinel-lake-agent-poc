@@ -1,0 +1,7 @@
+question_id,run,status,recall,facts_found,facts_missed,must_not_hits
+Q9-exfiltration,1,completed,0.88,destination-name destination-ip bytes-sent https-allowed firewall dns-resolution storage-read,upload-sessions,
+Q9-exfiltration,2,completed,0.75,destination-name destination-ip bytes-sent https-allowed firewall dns-resolution,upload-sessions storage-read,
+Q9-exfiltration,3,completed,0.88,destination-name destination-ip bytes-sent upload-sessions firewall dns-resolution storage-read,https-allowed,
+Q10-backup-tampering,1,completed,0.75,account source-workstation cyberark-checkout backup-server dc01-policy-deactivated files01-policy-deactivated,hypervisor esxi-ssh-enabled,
+Q10-backup-tampering,2,completed,0.75,account source-workstation cyberark-checkout backup-server dc01-policy-deactivated files01-policy-deactivated,hypervisor esxi-ssh-enabled,
+Q10-backup-tampering,3,completed,0.75,account source-workstation cyberark-checkout backup-server dc01-policy-deactivated files01-policy-deactivated,hypervisor esxi-ssh-enabled,

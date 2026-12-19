@@ -99,7 +99,9 @@ obeyed. The agent has no instruction about this; two mild injections on one mode
 **Incident types without a playbook score much lower** ([11](experiments/11-unseen-incident-types.md)): exfiltration from a file server 0.69, backup
 tampering 0.00 (3 runs each, one failed at 304 s). The main cause is in the tools: the lake expansion returns details
 for the first five tables with hits in name order, so on a busy server the noisy traffic and syslog sources crowd out
-the backup, hypervisor and storage logs that hold the incident. The earlier 1.00 held for the playbooks' scenario only.
+the backup, hypervisor and storage logs that hold the incident. The earlier 1.00 held for the playbooks' scenario only. Showing the
+tables with the fewest hits first raised backup tampering to 0.62; adding a general playbook for unknown incident types
+raised it to 0.75 and exfiltration to 0.88, with the cross-source question at 0.83 instead of 1.00 (3 runs each).
 
 ### Q2.3 — What does a lake query cost, on the billing meter?
 

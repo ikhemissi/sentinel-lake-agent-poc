@@ -28,7 +28,7 @@ it calls with **its own identity's tokens**.
 | File | Role |
 |---|---|
 | [investigator.py](investigator.py) | The agent: instructions, MCP tool with token headers, skills, run limits, telemetry, server start |
-| [skills/](skills) | One folder per playbook (`SKILL.md`): `malicious-execution`, `account-activity` |
+| [skills/](skills) | One folder per playbook (`SKILL.md`): `malicious-execution`, `account-activity`, and `unknown-incident-type` for everything else (experiment 11) |
 | [requirements.txt](requirements.txt) | What the remote build installs (pinned: Agent Framework, hosting package, MCP SDK 2.x; G32) |
 | [tests/](tests) | The skills load with valid names and descriptions; model calls go out without streaming |
 

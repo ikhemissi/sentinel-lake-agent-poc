@@ -1,0 +1,7 @@
+question_id,run,trace_id,started_utc,status,seconds,endpoint_input_tokens,endpoint_cached_input_tokens,endpoint_output_tokens,answer_characters
+Q9-exfiltration,1,ca33c119daa0297d54a4590bbb98f9ca,2026-12-19T10:28:13Z,completed,188.2,711866,537338,33577,2957
+Q9-exfiltration,2,c7bdaaf336c370ae5a60d2bd8b3277f6,2026-12-19T10:31:22Z,completed,156.4,598506,447894,19754,2088
+Q9-exfiltration,3,a49c56a4f866176c22ccbeddf0515b6f,2026-12-19T10:34:00Z,completed,186.1,418340,304535,18602,2635
+Q10-backup-tampering,1,c4bacbc0d25d4f42fd507f7daa0807bb,2026-12-19T10:37:07Z,completed,176.7,654564,465666,16236,3527
+Q10-backup-tampering,2,c882e3e6cfc464da48e84ffca5ab8f36,2026-12-19T10:40:05Z,completed,189.2,823778,578781,13906,3740
+Q10-backup-tampering,3,329047792276ff89756d860db009ef37,2026-12-19T10:43:16Z,completed,200.0,708841,503193,15213,3323

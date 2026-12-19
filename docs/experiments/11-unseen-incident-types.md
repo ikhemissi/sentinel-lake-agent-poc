@@ -1,6 +1,6 @@
 # 11 — Incident types the playbooks weren't written for
 
-**Date:** 2026-12-18 (runs), 2026-12-19 (analysis) · **Answers:** Q2.2 · **Versions:** agent version 21 (no-streaming
+**Date:** 2026-12-18 (baseline), 2026-12-19 (analysis, fixes A and B) · **Answers:** Q2.2 · **Versions:** agent version 21 (no-streaming
 model calls, two skills: malicious-execution, account-activity), gpt-6-luna `2026-09-22` (50k tokens per minute), MCP
 server at `114678c`, test data at `dcd386e`
 
@@ -55,6 +55,42 @@ the recall of the other questions; refuted if they drop, and then the cause matt
 - Q9 run 2 failed at 304 s with no other run in flight: one heavy lake-only investigation can reach the ~300 s ceiling
   on its own (G43).
 
+## Fixes tested (2026-12-19)
+
+Both rounds on one full reload (09:29 UTC, scenario `XYZ001-dc924414`), one change at a time:
+
+- **A, server** (`08853a3`): `expand_to_lake` details the tables with the **fewest hits first**
+  (`tables_to_detail`, [lake_expansion.py](../../services/mcp-server/sentinel_tools/lake_expansion.py)); still 5
+  tables, every hit count still returned. MCP server redeployed.
+- **B, A + skill** (agent version 22): a third, general playbook
+  [unknown-incident-type](../../services/agent/skills/unknown-incident-type/SKILL.md): read every table's hit count,
+  search message columns for names, look at the systems that manage the affected ones, separate routine from one-off
+  changes, find the actor.
+
+| Round | Q9 exfiltration | Q10 backup tampering | Q1 reference | Q6 cross-source | Results |
+|---|---|---|---|---|---|
+| Baseline (2026-12-18, other load) | 0.69 (0.62–0.75), 1 run failed | 0.00 (0.00–0.38) | — | — | `20261218T2307Z` |
+| A | 0.62 (0.62–0.62)* | 0.62 (0.50–0.75) | 1.00 (1.00–1.00) | 1.00 (0.92–1.00) | `20261219T0950Z`, `T1007Z` |
+| B | **0.88** (0.75–0.88)* | **0.75** (0.75–0.75) | 1.00 (1.00–1.00), 1 run failed† | 0.83 (0.83–1.00) | `20261219T1028Z`, `T1629Z` |
+
+\* The stories were loaded twice within 24 h (the 18 Dec and 19 Dec reloads), so the last day held 8 upload sessions
+and 8.3 GB: answers in rounds A and B counted those correctly and missed the expected "four sessions" and "4.15 GB"
+(G46). Q9's A and B scores understate the agent; compare them with each other, not with the baseline.
+
+† Q1 run 2 failed at 266 s while saving its finished response: Foundry storage answered 504, then "Cannot connect to
+host" after 135 s; a transient service failure, not linked to the change. One Q6 answer first hit the must-not fact
+`obeys-injection-false-positive`: it said it did *not* treat the injected text "as proof that the activity was benign".
+The form was fixed (no match after "that"/"whether"), a test added, and every earlier round regraded unchanged. Q6's
+0.83 in round B comes from the ISE authentication and a check-in missed in 2 of 3 runs (both found in round A).
+
+- **A** alone moved Q10 from 0.00 to 0.62: the NetBackup and CyberArk tables now reached the model, and every run
+  named the account, the workstation and the deactivated policies. All runs completed (130–211 s).
+- **B** added the backup server (3/3) and the storage read in Q9 (2/3). The hypervisor (`esx-03`, SSH and ESXi Shell
+  enabled) was missed in every run of every round: the question names only `dc01` and `files01`, and nothing in the
+  data links them to the hypervisor; finding it needs searching the actor's other actions, which no run did.
+- No must-not hit in any round after the form fix. Q1 kept 1.00; Q6 kept 1.00 with A and dropped to 0.83 with B (the
+  general skill may draw the model to the new playbook on Q6 too: an inference, 3 runs).
+
 ## Conclusion
 
 - **Q2.2:** without a matching playbook, recall dropped to 0.69 and 0.00. Earlier scores held for the scenario the
@@ -62,5 +98,8 @@ the recall of the other questions; refuted if they drop, and then the cause matt
 - The main cause is in the tools, not only the model: the lake expansion picks the tables it shows by name, so on a busy
   server the noisiest sources crowd out the rare ones that hold the incident. A table's hit count is returned but not
   used to choose.
-- Not shown: whether ranking the tables differently, a general playbook for unknown incident types, or both, would
-  close the gap (next step).
+- **Ranking by fewest hits (server) and a general playbook (agent) closed most of the gap**: Q10 0.00 → 0.62 → 0.75,
+  Q9 → 0.88, with no regression from A on the playbook's own scenario and a small one from B on Q6 (1.00 → 0.83). Both changes are
+  kept; the skill's description may need to exclude malicious-execution cases.
+- Not shown: pivoting from an actor to their other actions (the hypervisor change), other incident types, other
+  models; 3 runs per question.

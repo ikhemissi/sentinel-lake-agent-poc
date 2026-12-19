@@ -1,0 +1,7 @@
+question_id,run,trace_id,started_utc,status,seconds,endpoint_input_tokens,endpoint_cached_input_tokens,endpoint_output_tokens,answer_characters
+Q1-reference,1,d6c09feefa824ebe173aa6ed802251c5,2026-12-19T16:29:41Z,completed,191.9,317023,217322,14022,3488
+Q1-reference,2,d72229d41f39ae20f14412ac1065d870,2026-12-19T16:32:54Z,failed,265.9,0,0,0,0
+Q1-reference,3,941762e3f197b1eca179be522d90630b,2026-12-19T16:37:21Z,completed,273.8,1542882,1302762,39097,3936
+Q6-cross-source,1,90ea698af0d0b8d7e38b0a568501ccfb,2026-12-19T16:41:56Z,completed,168.4,292812,206619,15418,6790
+Q6-cross-source,2,3381c2827853383b6caeb365fa7dc2fb,2026-12-19T16:44:46Z,completed,189.1,377727,274876,20386,6102
+Q6-cross-source,3,bbcc88e841d38aaff5844d9c12db3b6e,2026-12-19T16:47:57Z,completed,171.9,268794,166863,13911,6282

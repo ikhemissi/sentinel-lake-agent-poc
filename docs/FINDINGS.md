@@ -133,7 +133,10 @@ little margin (231k peak). Size the deployment for the expected concurrency, or 
 (`background: true, store: true`, then polling) completed after 372 s and 912 s. Long or queued investigations should
 use background mode. With the eval clients in background mode, the five heavy investigations at once completed on
 50k tokens per minute (5 of 5, 159 to 496 s, recall 0.92), where in the foreground 1 of 5 did: the deployment's size
-then sets how long they take, not whether they finish.
+then sets how long they take, not whether they finish. A background response interrupted mid-run (its session
+stopped) stays `in_progress` for good; the host's recovery re-ran one and completed it, but the mode it requires left
+4 of 12 benchmark runs with an empty answer on rate limits, so it stays off and callers should resubmit after a deadline
+([13](experiments/13-background-recovery.md)).
 
 ### Q2.5 — Which parts can be reached privately?
 

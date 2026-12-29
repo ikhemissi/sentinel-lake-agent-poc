@@ -1,6 +1,7 @@
 """Runs the benchmark questions (eval/questions.json) against the deployed agent, RUNS_PER_QUESTION times each, one
 after the other, as the signed-in user. Each run gets its own W3C trace id, so its telemetry can be found afterwards
 (eval/build_report.py). Writes eval/results/runs-<stamp>.csv and the answers to answers-<stamp>.jsonl.
+Each run is sent as a stored background response and polled (RESPONSE_MODE=foreground for the former single request).
 Settings: `azd env get-values > .env` (FOUNDRY_PROJECT_ENDPOINT); optional RUNS_PER_QUESTION (default 3), QUESTION_IDS.
 """
 
@@ -20,6 +21,8 @@ from dotenv import load_dotenv
 EVAL_DIR = Path(__file__).resolve().parent
 AGENT_SCOPE = "https://ai.azure.com/.default"
 RUN_TIMEOUT_SECONDS = 900
+POLL_INTERVAL_SECONDS = 5
+UNFINISHED_STATUSES = ("queued", "in_progress")
 CSV_COLUMNS = [
     "question_id",
     "run",
@@ -34,26 +37,63 @@ CSV_COLUMNS = [
 ]
 
 
-def agent_url() -> str:
+def agent_url(response_id: str = "") -> str:
     project = os.environ["FOUNDRY_PROJECT_ENDPOINT"].rstrip("/")
-    return f"{project}/agents/sentinel-investigator/endpoint/protocols/openai/responses?api-version=v1"
+    path = f"/{response_id}" if response_id else ""
+    return f"{project}/agents/sentinel-investigator/endpoint/protocols/openai/responses{path}?api-version=v1"
+
+
+def call_agent(
+    method: str,
+    url: str,
+    credential: AzureCliCredential,
+    body: dict | None = None,
+    headers: dict[str, str] | None = None,
+) -> dict:
+    data = json.dumps(body).encode() if body is not None else None
+    request = urllib.request.Request(url, data=data, method=method)
+    request.add_header("Authorization", f"Bearer {credential.get_token(AGENT_SCOPE).token}")
+    request.add_header("Content-Type", "application/json")
+    for name, value in (headers or {}).items():
+        request.add_header(name, value)
+    with urllib.request.urlopen(request, timeout=RUN_TIMEOUT_SECONDS) as response:
+        return json.loads(response.read())
+
+
+def wait_for_completion(body: dict, fetch, sleep=time.sleep, deadline_seconds: float = RUN_TIMEOUT_SECONDS) -> dict:
+    """Polls a background response until it ends. `fetch(response_id)` returns its current state."""
+    waited = 0.0
+    while body.get("status") in UNFINISHED_STATUSES:
+        if waited >= deadline_seconds:
+            return {**body, "status": "timeout", "error": f"still {body.get('status')} after {waited:.0f} s"}
+        sleep(POLL_INTERVAL_SECONDS)
+        waited += POLL_INTERVAL_SECONDS
+        body = fetch(body["id"])
+    return body
+
+
+def run_seconds(body: dict, client_seconds: float) -> float:
+    """The service's own start and end times when it reports both, so the poll interval doesn't round the duration."""
+    created, completed = body.get("created_at"), body.get("completed_at")
+    if created and completed:
+        return float(completed - created)
+    return client_seconds
 
 
 def ask(question: str, credential: AzureCliCredential) -> tuple[str, dict, float, str]:
-    """One run: (trace id, response body or error, seconds, status)."""
+    """One run: (trace id, response body or error, seconds, status). Background mode by default: a foreground request
+    ends after about 300 s (GOTCHAS G43, experiment 12); RESPONSE_MODE=foreground compares with earlier rounds."""
     trace_id = secrets.token_hex(16)
-    request = urllib.request.Request(agent_url(), data=json.dumps({"input": question}).encode(), method="POST")
-    request.add_header("Authorization", f"Bearer {credential.get_token(AGENT_SCOPE).token}")
-    request.add_header("Content-Type", "application/json")
-    request.add_header("traceparent", f"00-{trace_id}-{secrets.token_hex(8)}-01")
+    is_background = os.environ.get("RESPONSE_MODE", "background") == "background"
+    request_body = {"input": question} | ({"background": True, "store": True} if is_background else {})
+    headers = {"traceparent": f"00-{trace_id}-{secrets.token_hex(8)}-01"}
     started = time.perf_counter()
     try:
-        with urllib.request.urlopen(request, timeout=RUN_TIMEOUT_SECONDS) as response:
-            body = json.loads(response.read())
-        status = body.get("status", "unknown")
+        body = call_agent("POST", agent_url(), credential, request_body, headers)
+        body = wait_for_completion(body, lambda response_id: call_agent("GET", agent_url(response_id), credential))
     except (HTTPError, TimeoutError) as error:
-        body, status = {"error": str(error)}, "failed"
-    return trace_id, body, time.perf_counter() - started, status
+        return trace_id, {"error": str(error)}, time.perf_counter() - started, "failed"
+    return trace_id, body, run_seconds(body, time.perf_counter() - started), body.get("status", "unknown")
 
 
 def answer_text(body: dict) -> str:

@@ -19,9 +19,8 @@ from agent_framework import (
     SkillsProvider,
     chat_middleware,
 )
-from agent_framework.foundry import FoundryChatClient
+from agent_framework.foundry import FoundryChatClient, ResponsesHostServer, ResponsesRequest
 from agent_framework.observability import enable_instrumentation
-from agent_framework_foundry_hosting import ResponsesHostServer
 from azure.identity import DefaultAzureCredential
 from azure.monitor.opentelemetry import configure_azure_monitor
 
@@ -78,8 +77,8 @@ def sentinel_tools() -> MCPStreamableHTTPTool:
 
 # One run made 87 tool calls and hit the model's token rate limit (experiment 04, GOTCHAS G28): bound every run.
 # When a limit is reached, the framework stops calling tools and asks the model to answer with what it has.
-# A request has about 300 s in total (experiment 09, GOTCHAS G43); a lower limit here didn't help, because it isn't
-# checked while a model call waits on rate-limit retries.
+# A foreground request has about 300 s in total (experiments 09 and 12, GOTCHAS G43; a background response doesn't); a
+# lower limit here didn't help, because it isn't checked while a model call waits on rate-limit retries.
 RUN_LIMITS = FunctionInvocationConfiguration(max_function_calls=30, max_duration_seconds=300)
 # The OpenAI SDK retries 429s twice by default, honouring Retry-After (about 5 to 10 s each). With 5 concurrent runs on
 # a 50k tokens-per-minute deployment, 6 retries (about 50 s) weren't enough for one run in 5 (experiment 09).
@@ -120,7 +119,8 @@ def investigation_skills() -> SkillsProvider:
     )
 
 
-def create_agent() -> Agent:
+def create_agent(request: ResponsesRequest | None = None) -> Agent:
+    """One agent per request; the hosting server passes the request, which the agent doesn't need."""
     model = FoundryChatClient(
         project_endpoint=os.environ["FOUNDRY_PROJECT_ENDPOINT"],
         model=os.environ["FOUNDRY_MODEL"],
@@ -151,8 +151,9 @@ def main() -> None:
     # TELEMETRY_SENSITIVE_DATA=true is for diagnosis only: the hosting layer then logs the model error behind a failed
     # response (otherwise only its type), and the spans also record prompts and answers.
     enable_instrumentation(enable_sensitive_data=os.environ.get("TELEMETRY_SENSITIVE_DATA") == "true")
-    # Telemetry is configured above: the hosting server must not configure a second exporter.
-    server = ResponsesHostServer(create_agent, configure_observability=None)
+    # Telemetry is configured above: the hosting server must not configure a second exporter. The Agent Framework host
+    # no longer has its own switch for it (1.0.0rc), so it goes to the AgentServer SDK underneath.
+    server = ResponsesHostServer(create_agent, agent_server_kwargs={"configure_observability": None})
     server.run()
 
 

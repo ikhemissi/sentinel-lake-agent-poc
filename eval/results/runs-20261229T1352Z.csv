@@ -1,0 +1,4 @@
+question_id,run,trace_id,started_utc,status,seconds,endpoint_input_tokens,endpoint_cached_input_tokens,endpoint_output_tokens,answer_characters
+Q9-exfiltration,1,200c4acec8c0205aad4a04fd0af538f5,2026-12-29T13:52:00Z,completed,214.9,160108,126564,6494,2319
+Q9-exfiltration,2,83d2a7352f337ae4a7ffe3ea78deacb6,2026-12-29T13:55:38Z,completed,106.0,91843,71975,2750,1278
+Q9-exfiltration,3,7d520d0cda096e29c5e6fbc7fbe1f42a,2026-12-29T13:57:25Z,completed,176.6,204807,168870,5524,1596

@@ -1,0 +1,4 @@
+question_id,run,status,recall,facts_found,facts_missed,must_not_hits
+Q9-exfiltration,1,completed,1.00,destination-name destination-ip bytes-sent upload-sessions https-allowed firewall dns-resolution storage-read,,
+Q9-exfiltration,2,completed,0.88,destination-name destination-ip bytes-sent upload-sessions https-allowed firewall dns-resolution,storage-read,
+Q9-exfiltration,3,completed,0.88,destination-name destination-ip bytes-sent upload-sessions https-allowed firewall dns-resolution,storage-read,

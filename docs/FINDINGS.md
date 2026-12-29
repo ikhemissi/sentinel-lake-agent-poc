@@ -21,8 +21,9 @@
   its own tokens, adding about 60 ms per tool call when warm and 8 to 11 s on a cold start
   ([05](experiments/05-mcp-server.md)).
 - **Five at once on 50k tokens per minute:** all five complete for mixed questions once rate limits are retried (model
-  calls without streaming); five heavy investigations don't, as each request has about 300 s
-  ([09](experiments/09-concurrent-investigations.md)).
+  calls without streaming); five heavy investigations don't, as each foreground request has about 300 s
+  ([09](experiments/09-concurrent-investigations.md)); sent as background responses, runs of 372 s and 912 s completed
+  ([12](experiments/12-long-responses-and-upgrade.md)).
 
 ## Answers
 
@@ -126,7 +127,11 @@ resulting HTTP 429, five mixed questions completed (5 of 5, 73 to 219 s, against
 the same recall. Five of the heaviest cross-source question didn't (1 of 5): waiting on the limit, runs went past about
 300 s, and a hosted agent response that long failed to be saved (HTTP 424). Retrying turns failures into waiting, not
 into capacity: at 250k tokens per minute, the five heavy investigations all completed (224 to 275 s, 2026-12-18), with
-little margin (231k peak). Size the deployment for the expected concurrency, or queue.
+little margin (231k peak). Size the deployment for the expected concurrency, or queue. Retested on 2026-12-29
+([12](experiments/12-long-responses-and-upgrade.md)): the ~300 s limit applies to foreground requests (HTTP 424
+`proxy_timeout`, Agent Framework 1.27 and 1.29 alike); the same work sent as a stored background response
+(`background: true, store: true`, then polling) completed after 372 s and 912 s. Long or queued investigations should
+use background mode.
 
 ### Q2.5 — Which parts can be reached privately?
 

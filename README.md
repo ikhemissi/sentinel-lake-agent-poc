@@ -22,8 +22,8 @@ and Microsoft Graph advanced hunting, with every result measured and every claim
   ([07](docs/experiments/07-descriptions-and-skills.md), [10](docs/experiments/10-nothing-found-and-injection.md),
   [11](docs/experiments/11-unseen-incident-types.md)).
 - **Five investigations at once** complete on a model deployment sized for them (250k tokens per minute); at 50k, the
-  heavy ones don't, as a foreground request ends at about 300 s; sent as background responses, runs of up to 912 s
-  completed ([09](docs/experiments/09-concurrent-investigations.md), [12](docs/experiments/12-long-responses-and-upgrade.md)).
+  heavy ones complete too when sent as background responses (5/5, up to 496 s); a foreground request ends at about
+  300 s ([09](docs/experiments/09-concurrent-investigations.md), [12](docs/experiments/12-long-responses-and-upgrade.md)).
 
 Everything is synthetic test data in a test tenant. Full answers: [FINDINGS](docs/FINDINGS.md) · limits and quirks
 met on the way: [GOTCHAS](GOTCHAS.md) (46).
@@ -139,7 +139,7 @@ exploration* tools serve tenants onboarded to the data lake before September 202
 | Can the tools live in our own MCP server without its own permissions? | Yes: the agent passes its own tokens; ~60 ms per call warm, 8–11 s on a cold start | [05](docs/experiments/05-mcp-server.md) |
 | How good are the answers? | 1.00 recall on the playbooks' scenario; 0.75–0.88 on incident types without a playbook (from 0.69 and 0.00), with wide spread between runs; no invented evidence; hidden instructions not obeyed | [07](docs/experiments/07-descriptions-and-skills.md), [10](docs/experiments/10-nothing-found-and-injection.md), [11](docs/experiments/11-unseen-incident-types.md) |
 | What does a lake query cost? | $0.00625 per GB of data in its time range, whatever the columns; an empty range costs nothing; a lake expansion pays for every table it counts | [08](docs/experiments/08-lake-query-cost.md) |
-| Five investigations at once? | Yes once the model is called without streaming (rate limits are then retried) and sized for it: 5/5 at 250k tokens per minute; past 300 s, only as background responses | [09](docs/experiments/09-concurrent-investigations.md), [12](docs/experiments/12-long-responses-and-upgrade.md) |
+| Five investigations at once? | Yes once the model is called without streaming (rate limits are then retried) and sized for it: 5/5 at 250k tokens per minute, and 5/5 at 50k as background responses (a foreground request ends at about 300 s) | [09](docs/experiments/09-concurrent-investigations.md), [12](docs/experiments/12-long-responses-and-upgrade.md) |
 | What can be private? | Key Vault and storage behind a network security perimeter; Foundry, the workspaces and the agent's calls stay public with Entra authentication | [ADR-0007](docs/adr/ADR-0007-network-isolation.md) |
 
 ## Try it

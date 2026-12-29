@@ -21,9 +21,9 @@
   its own tokens, adding about 60 ms per tool call when warm and 8 to 11 s on a cold start
   ([05](experiments/05-mcp-server.md)).
 - **Five at once on 50k tokens per minute:** all five complete for mixed questions once rate limits are retried (model
-  calls without streaming); five heavy investigations don't, as each foreground request has about 300 s
-  ([09](experiments/09-concurrent-investigations.md)); sent as background responses, runs of 372 s and 912 s completed
-  ([12](experiments/12-long-responses-and-upgrade.md)).
+  calls without streaming); five heavy investigations complete only as background responses (5 of 5, up to 496 s),
+  as a foreground request ends at about 300 s (1 of 5) ([09](experiments/09-concurrent-investigations.md),
+  [12](experiments/12-long-responses-and-upgrade.md)).
 
 ## Answers
 
@@ -131,7 +131,9 @@ little margin (231k peak). Size the deployment for the expected concurrency, or 
 ([12](experiments/12-long-responses-and-upgrade.md)): the ~300 s limit applies to foreground requests (HTTP 424
 `proxy_timeout`, Agent Framework 1.27 and 1.29 alike); the same work sent as a stored background response
 (`background: true, store: true`, then polling) completed after 372 s and 912 s. Long or queued investigations should
-use background mode.
+use background mode. With the eval clients in background mode, the five heavy investigations at once completed on
+50k tokens per minute (5 of 5, 159 to 496 s, recall 0.92), where in the foreground 1 of 5 did: the deployment's size
+then sets how long they take, not whether they finish.
 
 ### Q2.5 — Which parts can be reached privately?
 

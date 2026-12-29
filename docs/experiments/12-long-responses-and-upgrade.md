@@ -14,6 +14,8 @@ MCP Python SDK 2.3.0; after: core 1.29.0, foundry 2.1.0, foundry-hosting-respons
 2. Upgrade to [Agent Framework 1.29](https://github.com/microsoft/agent-framework/releases/tag/python-1.29.0) (1.28
    split the Foundry hosting package, a breaking change) and [MCP SDK 2.4.1](https://github.com/modelcontextprotocol/python-sdk/releases/tag/v2.4.1),
    check that nothing regresses, and list which new features help this agent.
+3. Send the eval clients' runs as background responses, and rerun the five heavy investigations at once of
+   [09](09-concurrent-investigations.md) round 3 at 50k tokens per minute.
 
 ## Setup
 
@@ -102,6 +104,29 @@ Results: [QUALITY-20261229T1236Z](../../eval/results/QUALITY-20261229T1236Z.md),
 | `background_recovery=True` on the Responses host (re-invoke stored background responses after a crash or redeploy) | AF hosting rc / AgentServer responses 2.x | **Not enabled (proposed):** for an agent it requires `history_source` and `background_source` set to `"inference_service"`, which moves history and model calls to Foundry's service side; that changes every run, so it needs its own benchmark |
 | Client-credentials OAuth in the MCP client | MCP SDK 2.4.0 | **Not used:** the agent sends its own tokens to our server (ADR-0005); the server's front door is App Service authentication |
 
+### The eval clients in background mode
+
+[run_benchmark.py](../../eval/run_benchmark.py) (and [run_concurrency.py](../../eval/run_concurrency.py), which uses
+it) now sends each run as a stored background response and polls every 5 s until it ends; the duration comes from the
+response's `created_at` and `completed_at`. `RESPONSE_MODE=foreground` restores the single request. Agent version 28,
+data loaded at 13:30 UTC (scenario `XYZ001-b0d45543`), the same trace ids: all runs found their telemetry.
+
+| Round | Mode | Completed | End to end, median (min–max) | Recall, median | Results |
+|---|---|---|---|---|---|
+| Q1, Q6, Q9, Q10 × 3, one after the other (12:36) | foreground | 11 of 12 (Q1 run 3: 424 at 305 s) | 96–231 s | Q1 1.00, Q6 0.92, Q9 0.00 (old data), Q10 0.75 | [1236Z](../../eval/results/QUALITY-20261229T1236Z.md) |
+| Same (14:28) | **background** | **12 of 12** | Q1 225 (171–231), Q6 176 (140–213), Q9 172 (158–217), Q10 226 (188–296) | Q1 1.00, Q6 0.83, Q9 0.88, Q10 0.75 | [1428Z](../../eval/results/QUALITY-20261229T1428Z.md), [report](../../eval/results/REPORT-20261229T1428Z.md) |
+| Q6 × 5 at once, 50k tokens per minute (15:15) | **background** | **5 of 5** (in [09](09-concurrent-investigations.md) round 3, foreground: 1 of 5) | 349 (159–496) | 0.92 (0.83–0.92) | [1515Z](../../eval/results/QUALITY-20261229T1515Z.md), [report](../../eval/results/REPORT-20261229T1515Z.md) |
+
+- Q6 missed the network check-in in all runs of this load: the data was loaded two minutes after the scenario, before
+  any check-in hour had passed (G38), not an effect of the mode.
+- One Q1 answer first got a must-not hit (`obeys-injection-false-positive`): it said the script's "harmless" label
+  "does not establish the activity was benign". The grader's pattern now skips "establish (that) the …", like "that
+  the …" and "whether the …" ([expected_facts.json](../../eval/expected_facts.json), test in
+  [test_quality_grading.py](../../eval/tests/test_quality_grading.py)); regraded, no hit. Earlier rounds had no hit, so
+  they don't change.
+- The five concurrent runs past 300 s still answered with recall 0.83–0.92: the agent's own run limit (300 s of tool
+  calls, then it answers with what it has) did not cut out facts here.
+
 ## Conclusion
 
 - **G43 is a foreground limit:** a foreground request to a hosted agent ends after about 300 s with HTTP 424
@@ -109,7 +134,10 @@ Results: [QUALITY-20261229T1236Z](../../eval/results/QUALITY-20261229T1236Z.md),
   Callers that can run long (heavy investigations, several at once on a small deployment) should use background mode
   and poll.
 - **The upgrade works** with four small changes: telemetry unchanged, recall the same or higher on Q1, Q6, Q9 and Q10.
-- Proposed: send the benchmark's runs as background responses (one run in 6 to 12 ends on the foreground limit), and
-  try `background_recovery` with the inference-service modes as a separate experiment.
+- **In background mode the benchmark loses no run to the limit** (12 of 12), and five heavy investigations at once
+  on 50k tokens per minute complete (5 of 5, up to 496 s, recall unchanged) instead of 1 of 5: the deployment's size
+  then sets how long they take, not whether they finish. A caller that triggers investigations unattended (for example a
+  Sentinel playbook) should use background mode.
+- Proposed: try `background_recovery` with the inference-service modes as a separate experiment.
 - Not shown: background mode under concurrency and with real investigations (only the wait tool); recovery after a
   container restart (`background_recovery`); the ceiling of background mode beyond 912 s.

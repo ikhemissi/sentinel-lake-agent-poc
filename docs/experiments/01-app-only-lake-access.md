@@ -46,3 +46,62 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
   lake-only rows with its own identity, through its tier router (ADR-0002 B13 answered).
 - **Triage MCP refuses app-only tokens**: an app-only token for its audience is issued but rejected with 401 at
   `initialize`, both for an app registration and for the **deployed agent's own identity**.
+
+## Retest 2026-12-29
+
+**Why:** the [Sentinel MCP connector reference](https://learn.microsoft.com/mcp-servers/reference/m/sentinelmcp/) now
+lists a *Service principal authentication* connection (auth ID `servicePrincipalAuth`, client ID, secret and tenant;
+managed identity for Logic Apps only). Does any Sentinel MCP path now accept an identity without a user?
+
+**Versions:** Triage collection `https://sentinel.microsoft.com/mcp/triage` (MCP protocol `2025-06-18`); Logic Apps
+managed API `sentinelmcp` (francecentral, API version 2016-06-01); Microsoft Graph v1.0 `security/runHuntingQuery`;
+azd 1.41.0, Azure CLI 2.88.0, azure-identity 1.27.1.
+
+**Setup:** the test app of `infra/hunting-test-app.tf` restored from commit 5cddd69 for the
+retest (Graph `ThreatHunting.Read.All` with admin consent, Log Analytics Reader and Microsoft Sentinel Reader on the
+SIEM workspace, 7-day secret in Key Vault), removed afterwards. Lake-only table: `CyberArkPam_CL` (plan Auxiliary,
+test data loaded on 2026-12-19; `LakeProbe_CL` no longer exists). Queries: `SecurityIncident | take 1` and
+`CyberArkPam_CL | where TimeGenerated > ago(30d) | summarize Rows = count()`.
+
+**Before the calls:**
+
+- The Sentinel Platform Services app (`4500ebfb-…`) still has **no app roles** and one delegated scope,
+  `SentinelPlatform.DelegatedAccess` (`az ad sp show`, 09:50 UTC). No Learn page read for this retest names an
+  application permission or app role for Sentinel MCP.
+- The connector's `servicePrincipalAuth` connection uses the client-credentials grant for the same resource,
+  `4500ebfb-…` (managed API `connectionParameterSets`). The connector's Logic Apps definition (francecentral) has
+  **one action, Entity Analyzer** (`POST /aiprimitives/analysis`); the Data exploration, Graph and Knowledge Objects
+  MCP operations listed on the reference page are not offered as Logic Apps actions, and there is no Triage operation.
+
+| Time (UTC) | Path | Identity | Call | Result |
+|---|---|---|---|---|
+| 10:38 | Triage MCP | Test app, app-only, scope `4500ebfb-…/.default` (`aud` Sentinel Platform Services, `idtyp: app`, no `roles`, no `scp`) | `initialize` | **HTTP 401** `{"Error": "Failed to authenticate the request token"}`; `tools/list` and the queries not reached |
+| 10:38 | Triage MCP | Test app, scope `https://sentinel.microsoft.com/.default` | token request | Entra: AADSTS500011, resource principal not found in the tenant (no such scope) |
+| 10:38 | Graph `runHuntingQuery` | Test app, app-only (`aud` Graph, `idtyp: app`, `roles: ThreatHunting.Read.All`) | `SecurityIncident \| take 1` | **HTTP 200**, 1 row (an XYZ001 incident), 4.2 s |
+| 10:38 | Graph `runHuntingQuery` | Same | `CyberArkPam_CL` count | **HTTP 200**, `Rows = 1442`, 4.0 s |
+| 10:41 | Sentinel MCP connector | Test app, `servicePrincipalAuth` connection | create the API connection | Status **Connected** (Entra issued the client-credentials token) |
+| 10:42 | Sentinel MCP connector, Consumption Logic App | Same connection | Entity Analyzer (`workspaceId`, `lookBackDays: 7`, a URL entity) | **HTTP 404** `{"code": "TenantNotFound", "message": "Tenant not registered"}`: the answer the Data exploration collection gave this tenant with a delegated token ([00](00-environment.md) steps 13, 15) |
+| — | Triage MCP from a temporary tool in the deployed agent | Agent identity | `initialize` | **Not rerun** (time box: two agent redeploys); on 2026-12-10 the same token shape got 401 |
+
+**Roles for the connector:** the call stopped at 404 `TenantNotFound` before any role check could be seen, so which
+workspace or Defender roles a service principal needs there is still unknown; the test app held Microsoft Sentinel
+Reader and Log Analytics Reader on the workspace.
+
+**What changed since 2026-12-10:**
+
+- Nothing for Triage: an app-only token for Sentinel Platform Services is still issued and still refused with 401 at
+  `initialize`; the resource app still has no app roles.
+- New: the Sentinel MCP connector accepts a service-principal connection, but in Logic Apps it exposes only Entity
+  Analyzer, which answered 404 `TenantNotFound` for this tenant (onboarded with the integrated experience after
+  September 2026). It does not run KQL queries, so it can't replace `run_query` even where it works.
+- Unchanged: Graph advanced hunting reads Analytics and lake-only tables app-only with `ThreatHunting.Read.All`.
+
+**Conclusion:** on 2026-12-29 no Sentinel MCP path ran a query without a user in this tenant. The agent keeps
+reading the lake through Graph advanced hunting behind our MCP server ([ADR-0005](../adr/ADR-0005-mcp-server.md)).
+Action: retest when the Sentinel MCP pages mention app-only access for the Triage or Data exploration collections, or
+when the resource app gets app roles ([retest plan](../RETEST-PLAN.md)).
+
+**Removed after the retest:** Logic App `la-retest01-sentinelmcp` and API connection `retest01-sentinelmcp` (deleted
+10:44 UTC, none left in the resource group); the test app registration, its service principal, Graph app role
+assignment, two workspace role assignments, secret and Key Vault secret (`azd provision` with the file removed,
+8 destroyed, 10:50 UTC). No tool was added to the agent.

@@ -81,7 +81,7 @@ test data loaded on 2026-12-19; `LakeProbe_CL` no longer exists). Queries: `Secu
 | 10:38 | Graph `runHuntingQuery` | Same | `CyberArkPam_CL` count | **HTTP 200**, `Rows = 1442`, 4.0 s |
 | 10:41 | Sentinel MCP connector | Test app, `servicePrincipalAuth` connection | create the API connection | Status **Connected** (Entra issued the client-credentials token) |
 | 10:42 | Sentinel MCP connector, Consumption Logic App | Same connection | Entity Analyzer (`workspaceId`, `lookBackDays: 7`, a URL entity) | **HTTP 404** `{"code": "TenantNotFound", "message": "Tenant not registered"}`: the answer the Data exploration collection gave this tenant with a delegated token ([00](00-environment.md) steps 13, 15) |
-| — | Triage MCP from a temporary tool in the deployed agent | Agent identity | `initialize` | **Not rerun** (time box: two agent redeploys); on 2026-12-10 the same token shape got 401 |
+| 11:04 | Triage MCP, from a temporary tool in the deployed agent (agent version 24; removed, version 25 deployed at 11:07) | **Agent identity**, app-only (`aud` Sentinel Platform Services, `idtyp: app`, no `roles`, no `scp`) | `initialize` | **HTTP 401** `{"Error": "Failed to authenticate the request token"}`; `tools/list` and the queries not reached |
 
 **Roles for the connector:** the call stopped at 404 `TenantNotFound` before any role check could be seen, so which
 workspace or Defender roles a service principal needs there is still unknown; the test app held Microsoft Sentinel
@@ -90,11 +90,17 @@ Reader and Log Analytics Reader on the workspace.
 **What changed since 2026-12-10:**
 
 - Nothing for Triage: an app-only token for Sentinel Platform Services is still issued and still refused with 401 at
-  `initialize`; the resource app still has no app roles.
+  `initialize`, for the test app and for the deployed agent's own identity; the resource app still has no app roles.
 - New: the Sentinel MCP connector accepts a service-principal connection, but in Logic Apps it exposes only Entity
   Analyzer, which answered 404 `TenantNotFound` for this tenant (onboarded with the integrated experience after
   September 2026). It does not run KQL queries, so it can't replace `run_query` even where it works.
 - Unchanged: Graph advanced hunting reads Analytics and lake-only tables app-only with `ThreatHunting.Read.All`.
+- Documentation to watch: the [advanced hunting overview](https://learn.microsoft.com/defender-xdr/advanced-hunting-overview#quotas-and-usage-parameters)
+  (dated 2026-12-16, read 11:10 UTC) says data stored only in the Sentinel data lake isn't available in advanced
+  hunting, while the [Sentinel what's new](https://learn.microsoft.com/azure/sentinel/whats-new) page points
+  integrated-onboarding tenants to advanced hunting for the lake. In this tenant, `CyberArkPam_CL` (plan Auxiliary,
+  checked with `az monitor log-analytics workspace table show`) returned 1,442 rows through Graph at 10:38. Action:
+  rerun the Graph baseline when either page changes; the agent's lake path depends on it.
 
 **Conclusion:** on 2026-12-29 no Sentinel MCP path ran a query without a user in this tenant. The agent keeps
 reading the lake through Graph advanced hunting behind our MCP server ([ADR-0005](../adr/ADR-0005-mcp-server.md)).
@@ -104,4 +110,5 @@ when the resource app gets app roles ([retest plan](../RETEST-PLAN.md)).
 **Removed after the retest:** Logic App `la-retest01-sentinelmcp` and API connection `retest01-sentinelmcp` (deleted
 10:44 UTC, none left in the resource group); the test app registration, its service principal, Graph app role
 assignment, two workspace role assignments, secret and Key Vault secret (`azd provision` with the file removed,
-8 destroyed, 10:50 UTC). No tool was added to the agent.
+8 destroyed, 10:50 UTC); the agent's temporary probe tool (deployed as version 24 at 11:03, removed with version 25 at
+11:07 UTC, which lists only its usual tools).

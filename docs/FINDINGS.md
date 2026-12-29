@@ -45,7 +45,7 @@ are readable about 90 minutes after ingestion through Triage (user token) and th
 agent read them with its **own identity**, through its tier router (36.9 s end to end). Triage MCP rejects an
 app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP server serves only user-delegated agents.
 Retested on 2026-12-29 ([01](experiments/01-app-only-lake-access.md#retest-2026-12-29)): Triage still answers 401 to an
-app-only token; the Sentinel MCP connector's service-principal connection is accepted by Entra, but its only Logic Apps
+app-only token, from the test app and from the deployed agent's identity; the Sentinel MCP connector's service-principal connection is accepted by Entra, but its only Logic Apps
 action answered 404 `TenantNotFound` in this tenant; Graph advanced hunting still reads a lake-only table app-only. Cost and latency: not measured yet.
 
 ### Q1.4 — Which limits and quirks matter for a production design?

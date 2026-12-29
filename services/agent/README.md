@@ -40,7 +40,9 @@ its effect.
 
 `FOUNDRY_PROJECT_ENDPOINT`, `FOUNDRY_MODEL`, `MCP_SERVER_URL`, `MCP_SERVER_AUDIENCE`,
 `APPLICATIONINSIGHTS_CONNECTION_STRING`, `OTEL_SERVICE_NAME`; `TELEMETRY_SENSITIVE_DATA` (azd value, empty or `false`;
-`true` only to diagnose a failed response: the telemetry then holds prompts and answers).
+`true` only to diagnose a failed response: the telemetry then holds prompts and answers); `BACKGROUND_RECOVERY` (azd
+value, default `false`; `true` re-runs background responses after their compute stops, but then rate-limited model calls
+are not retried and answers can come back empty, [experiment 13](../../docs/experiments/13-background-recovery.md), G49).
 
 ## Deploy, test, try
 

@@ -138,6 +138,20 @@ def create_agent(request: ResponsesRequest | None = None) -> Agent:
     )
 
 
+def hosting_options() -> dict:
+    """BACKGROUND_RECOVERY=true lets a stored background response be re-run after its session's compute stops (a crash,
+    a stop, a redeploy). The host allows it only when the model service owns the history and the background work, so
+    both switch to "inference_service" with it (Agent Framework hosting migration guide, experiment 13). Off by default:
+    in that mode a model call that hits the token rate limit fails without retry and the answer comes back empty (G49)."""
+    if os.environ.get("BACKGROUND_RECOVERY") != "true":
+        return {}
+    return {
+        "history_source": "inference_service",
+        "background_source": "inference_service",
+        "background_recovery": True,
+    }
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO)
     # Application Insights accepts only Entra-authenticated telemetry: export with the agent identity. Keep every trace:
@@ -153,7 +167,9 @@ def main() -> None:
     enable_instrumentation(enable_sensitive_data=os.environ.get("TELEMETRY_SENSITIVE_DATA") == "true")
     # Telemetry is configured above: the hosting server must not configure a second exporter. The Agent Framework host
     # no longer has its own switch for it (1.0.0rc), so it goes to the AgentServer SDK underneath.
-    server = ResponsesHostServer(create_agent, agent_server_kwargs={"configure_observability": None})
+    server = ResponsesHostServer(
+        create_agent, **hosting_options(), agent_server_kwargs={"configure_observability": None}
+    )
     server.run()
 
 

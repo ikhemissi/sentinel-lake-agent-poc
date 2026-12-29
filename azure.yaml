@@ -82,6 +82,8 @@ services:
       OTEL_SERVICE_NAME: sentinel-investigator
       # Diagnosis only (services/agent/investigator.py): empty or "false" keeps prompts out of the telemetry.
       TELEMETRY_SENSITIVE_DATA: ${TELEMETRY_SENSITIVE_DATA}
+      # "true" re-runs stored background responses after their compute stops (services/agent/investigator.py, experiment 13).
+      BACKGROUND_RECOVERY: ${BACKGROUND_RECOVERY}
     container:
       resources:
         cpu: "0.5"

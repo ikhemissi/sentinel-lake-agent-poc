@@ -1,8 +1,21 @@
+<div align="center">
+
 # Sentinel investigation agent
 
 **An AI agent that investigates Microsoft Sentinel incidents with its own identity: fast Analytics data first, the
 cheaper data lake only when it needs it.** A spike on Microsoft Foundry hosted agents, an MCP server on Azure Functions
 and Microsoft Graph advanced hunting, with every result measured and every claim linked to its evidence.
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg?style=flat-square)](LICENSE)
+[![IaC: Terraform](https://img.shields.io/badge/IaC-Terraform-623CE4?style=flat-square&logo=terraform)](infra)
+[![Deploy: azd](https://img.shields.io/badge/deploy-azd-0078D4?style=flat-square)](azure.yaml)
+[![Protocol: MCP](https://img.shields.io/badge/protocol-MCP-555555?style=flat-square)](https://modelcontextprotocol.io)
+[![Validated: December 2026](https://img.shields.io/badge/validated-December%202026-2EA44F?style=flat-square)](#results)
+[![CI](https://img.shields.io/github/actions/workflow/status/ikhemissi/sentinel-lake-agent-poc/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/ikhemissi/sentinel-lake-agent-poc/actions/workflows/ci.yml)
+
+[**In 30 seconds**](#in-30-seconds) · [**How it works**](#how-it-works) · [**Results**](#results) · [**Try it**](#try-it) · [**Learn more**](#learn-more)
+
+</div>
 
 ![How it works: the analyst asks the hosted agent, which has its own Entra identity and playbooks; the agent calls our MCP server on Azure Functions with its own tokens; the server queries the Analytics tier first and the data lake when needed; every query is traced with its tier and reason](docs/images/how-it-works.svg)
 

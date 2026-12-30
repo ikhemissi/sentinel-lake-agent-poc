@@ -14,7 +14,7 @@ from datetime import UTC, datetime
 from azure.identity import AzureCliCredential
 from dotenv import load_dotenv
 
-from run_benchmark import CSV_COLUMNS, EVAL_DIR, answer_text, ask, run_row
+from run_benchmark import CSV_COLUMNS, EVAL_DIR, agent_token, answer_text, ask, new_credential, run_row
 
 
 def selected_questions() -> list[dict]:
@@ -36,9 +36,9 @@ def main() -> None:
     questions = selected_questions()
     parallel = int(os.environ.get("PARALLEL", str(len(questions))))
     stamp = f"{datetime.now(UTC):%Y%m%dT%H%MZ}"
-    credential = AzureCliCredential()
+    credential = new_credential()
     # Fetch the token once before the threads start, so they share the cached one.
-    credential.get_token("https://ai.azure.com/.default")
+    agent_token(credential)
 
     with ThreadPoolExecutor(max_workers=parallel) as pool:
         futures = [pool.submit(investigate, question, run, credential) for run, question in enumerate(questions, 1)]

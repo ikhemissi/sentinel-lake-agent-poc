@@ -15,6 +15,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.error import HTTPError
 
+from azure.core.credentials import AccessToken
 from azure.identity import AzureCliCredential
 from dotenv import load_dotenv
 
@@ -43,6 +44,25 @@ def agent_url(response_id: str = "") -> str:
     return f"{project}/agents/sentinel-investigator/endpoint/protocols/openai/responses{path}?api-version=v1"
 
 
+# Polling asks for a token every few seconds; the Azure CLI took up to 26 s per token (2026-12-30) and azure-identity
+# gives it 10 s by default: reuse a token until it nears expiry, and give the CLI more time.
+TOKEN_REFRESH_MARGIN_SECONDS = 300
+CLI_TIMEOUT_SECONDS = 60
+cached_tokens: dict[int, AccessToken] = {}
+
+
+def agent_token(credential: AzureCliCredential) -> str:
+    token = cached_tokens.get(id(credential))
+    if token is None or token.expires_on - time.time() < TOKEN_REFRESH_MARGIN_SECONDS:
+        token = credential.get_token(AGENT_SCOPE)
+        cached_tokens[id(credential)] = token
+    return token.token
+
+
+def new_credential() -> AzureCliCredential:
+    return AzureCliCredential(process_timeout=CLI_TIMEOUT_SECONDS)
+
+
 def call_agent(
     method: str,
     url: str,
@@ -52,7 +72,7 @@ def call_agent(
 ) -> dict:
     data = json.dumps(body).encode() if body is not None else None
     request = urllib.request.Request(url, data=data, method=method)
-    request.add_header("Authorization", f"Bearer {credential.get_token(AGENT_SCOPE).token}")
+    request.add_header("Authorization", f"Bearer {agent_token(credential)}")
     request.add_header("Content-Type", "application/json")
     for name, value in (headers or {}).items():
         request.add_header(name, value)
@@ -132,7 +152,7 @@ def main() -> None:
     runs_per_question = int(os.environ.get("RUNS_PER_QUESTION", "3"))
     stamp = f"{datetime.now(UTC):%Y%m%dT%H%MZ}"
     results_dir = EVAL_DIR / "results"
-    credential = AzureCliCredential()
+    credential = new_credential()
 
     with (
         (results_dir / f"runs-{stamp}.csv").open("w", newline="") as runs_file,

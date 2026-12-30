@@ -79,6 +79,33 @@ span (56–67 per run, against 13–18 with recovery off). Results: [QUALITY-202
 After the round, the agent went back to recovery off (version 32, `BACKGROUND_RECOVERY=false`); the switch stays in
 the code, off by default.
 
+### Retrying rate-limited model jobs (2026-12-30)
+
+In recovery mode the host submits each model job once, then **polls** it by calling the agent with no input, only the
+job's continuation token ([hosting source](https://github.com/microsoft/agent-framework/tree/main/python/packages/foundry_hosting),
+`agent-framework-foundry-hosting-responses` 1.0.0rc2, provider-background loop). The chat middleware in
+[investigator.py](../../services/agent/investigator.py) `call_model_with_job_retries` now remembers what each job was
+submitted with; when a poll finds the job `failed` with `rate_limit_exceeded`, it submits the same input again after
+10, 20, 30, 45, then 60 s (12 tries), and returns the new job, which the host then polls.
+
+| Round | Agent | Completed with an answer | Lost | Rate-limited jobs | Recall, median (Q1 / Q6 / Q9 / Q10) |
+|---|---|---|---|---|---|
+| Recovery off ([1428Z](../../eval/results/QUALITY-20261229T1428Z.md), exp 12) | 28 | 12 of 12 | 0 | — (HTTP 429, retried by the SDK) | 1.00 / 0.83 / 0.88 / 0.75 |
+| Recovery on, no retry ([1805Z](../../eval/results/QUALITY-20261229T1805Z.md)) | 31 | 8 of 12 | 4 empty | not retried | 1.00 / 1.00 / 0.00 / 0.00 |
+| First retry, resubmitted from the poll (`1942Z`, not graded) | 33 | 6 of 12 | 6 `server_error` | resubmitted with no input → "Inner provider background poll failed (ChatClientInvalidRequestException)" | — |
+| Retry with the job's input ([0856Z](../../eval/results/QUALITY-20261230T0856Z.md), [report](../../eval/results/REPORT-20261230T0856Z.md)) | 35 | 10 of 12 | 1 empty (952 s), 1 past the client's 900 s deadline | 17 jobs in 6 runs; 15 succeeded after 1–3 retries, 2 failed all 12 retries (about 10 min) | 1.00 / 0.92 / 0.12 (data too old) / 1.00 |
+
+- The retry mechanism works: no invalid request and no `server_error`; 15 of 17 rate-limited jobs went through.
+- In two runs one job stayed rate-limited for about 10 minutes, through 12 retries. Whether failed jobs count against
+  the deployment's tokens per minute, so that resubmitting keeps the limit reached, was not checked [inference].
+- Q9 asks about "the last day"; its story runs 9 to 8 hours before the scenario (04:20–05:26 UTC on 2026-12-29), so at
+  09:00 UTC on 2026-12-30 it was out of range and the agent correctly found nothing (G46). Not a mode effect.
+- Agent logs reach the telemetry workspace (`AppTraces`) but not the Application Insights query API used by
+  `az monitor app-insights query`, which returned nothing on 2026-12-30: query the workspace with
+  `az monitor log-analytics query`.
+
+After this round the agent went back to recovery off (version 36, deployed from `main`).
+
 ## Conclusion
 
 - **Recovery works:** with `background_recovery=True`, a background response whose session was stopped mid-run was
@@ -89,7 +116,8 @@ the code, off by default.
   at 50k tokens per minute). An empty "completed" answer is worse than a failure for an unattended caller.
 - **Default: recovery off** (version 32). Callers that use background mode should treat a response still
   `in_progress` after a deadline as failed and resubmit it; our tools only read, so a resubmission is safe.
-- Before turning recovery on: retry rate-limited model jobs (for example in the chat middleware that already disables
-  streaming, by resubmitting a call whose result is `failed` with `rate_limit_exceeded`), or size the deployment so the
-  limit isn't reached, then rerun this benchmark. Not shown: recovery during a real investigation (only the wait tool
+- **With the job retry (2026-12-30), 10 of 12 runs completed** instead of 8; two still ended without an answer
+  after one job stayed rate-limited for about 10 minutes. At 50k tokens per minute recovery still loses runs that the
+  default mode completes (12 of 12), so it stays off. Next to try: the same round at a higher capacity
+  (`MODEL_CAPACITY=250`, as in experiment 09). Not shown: recovery during a real investigation (only the wait tool
   was interrupted), recovery after a redeploy rather than a session stop, and what a client streaming the response sees.

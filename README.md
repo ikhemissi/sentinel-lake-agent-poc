@@ -24,9 +24,13 @@ and Microsoft Graph advanced hunting, with every result measured and every claim
 - **Five investigations at once** complete on a model deployment sized for them (250k tokens per minute); at 50k, the
   heavy ones complete too when sent as background responses (5/5, up to 496 s); a foreground request ends at about
   300 s ([09](docs/experiments/09-concurrent-investigations.md), [12](docs/experiments/12-long-responses-and-upgrade.md)).
+- **Unattended callers** (a Sentinel playbook, a scheduler) should send background responses, poll, and resubmit after
+  a deadline: a run interrupted by a restart is lost unless the host's recovery is on, and with recovery on, 2 of 12
+  runs still ended without an answer at 50k tokens per minute, so it stays off
+  ([13](docs/experiments/13-background-recovery.md)).
 
 Everything is synthetic test data in a test tenant. Full answers: [FINDINGS](docs/FINDINGS.md) · limits and quirks
-met on the way: [GOTCHAS](GOTCHAS.md) (46).
+met on the way: [GOTCHAS](GOTCHAS.md) (49).
 
 ## How it works
 
@@ -44,8 +48,8 @@ met on the way: [GOTCHAS](GOTCHAS.md) (46).
   ([ADR-0005](docs/adr/ADR-0005-mcp-server.md)).
 
 Why not the Sentinel MCP server: its tools are built for assistants acting for a signed-in analyst; with the agent's
-own identity they answered 401 in this tenant, so the agent reads the lake through Graph advanced hunting, which
-returned lake-only tables in our tests ([01](docs/experiments/01-app-only-lake-access.md)).
+own identity they answered 401 in this tenant (retested on 2026-12-29), so the agent reads the lake through Graph
+advanced hunting, which returned lake-only tables in our tests ([01](docs/experiments/01-app-only-lake-access.md)).
 
 <details><summary>Full architecture</summary>
 
@@ -125,7 +129,9 @@ permission ([experiment 05](docs/experiments/05-mcp-server.md), [ADR-0005](docs/
 
 Why not the Sentinel MCP server: in this tenant its *Triage* tools read both tiers but answered 401 to the agent's own
 identity, so they suit assistants acting for a signed-in analyst (they work, for example, from VS Code). Its *Data
-exploration* tools serve tenants onboarded to the data lake before September 2026 ([experiment 01](docs/experiments/01-app-only-lake-access.md)).
+exploration* tools serve tenants onboarded to the data lake before September 2026. The Sentinel MCP connector for Logic
+Apps accepts a service principal, but on 2026-12-29 it offered only its Entity Analyzer action, which answered
+`TenantNotFound` in this tenant ([experiment 01](docs/experiments/01-app-only-lake-access.md)).
 
 </details>
 
@@ -133,13 +139,14 @@ exploration* tools serve tenants onboarded to the data lake before September 202
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Can the agent use the Sentinel MCP server with its own identity? | No: its tools need a signed-in user. Graph advanced hunting works with the agent's identity | [01](docs/experiments/01-app-only-lake-access.md) |
+| Can the agent use the Sentinel MCP server with its own identity? | No: its tools need a signed-in user (retested 2026-12-29, also through the Logic Apps connector with a service principal). Graph advanced hunting works with the agent's identity | [01](docs/experiments/01-app-only-lake-access.md) |
 | Can "Analytics first, lake when needed" be decided in code? | Yes: router and lake expansion, unit-tested, every query traced with tier and reason | [03](docs/experiments/03-cross-source-investigation.md) |
 | What does an investigation cost and take? | $0.001–0.014 of model tokens, 17 s–4 min; lake queries are the slow part (3–10 s each) | [04](docs/experiments/04-benchmark.md) |
 | Can the tools live in our own MCP server without its own permissions? | Yes: the agent passes its own tokens; ~60 ms per call warm, 8–11 s on a cold start | [05](docs/experiments/05-mcp-server.md) |
 | How good are the answers? | 1.00 recall on the playbooks' scenario; 0.75–0.88 on incident types without a playbook (from 0.69 and 0.00), with wide spread between runs; no invented evidence; hidden instructions not obeyed | [07](docs/experiments/07-descriptions-and-skills.md), [10](docs/experiments/10-nothing-found-and-injection.md), [11](docs/experiments/11-unseen-incident-types.md) |
 | What does a lake query cost? | $0.00625 per GB of data in its time range, whatever the columns; an empty range costs nothing; a lake expansion pays for every table it counts | [08](docs/experiments/08-lake-query-cost.md) |
 | Five investigations at once? | Yes once the model is called without streaming (rate limits are then retried) and sized for it: 5/5 at 250k tokens per minute, and 5/5 at 50k as background responses (a foreground request ends at about 300 s) | [09](docs/experiments/09-concurrent-investigations.md), [12](docs/experiments/12-long-responses-and-upgrade.md) |
+| Can it run unattended, past 5 minutes? | Yes as background responses (912 s completed); the caller polls and resubmits after a deadline. Crash recovery works but stays off: in its required mode 2 of 12 runs ended without an answer at 50k tokens per minute | [12](docs/experiments/12-long-responses-and-upgrade.md), [13](docs/experiments/13-background-recovery.md) |
 | What can be private? | Key Vault and storage behind a network security perimeter; Foundry, the workspaces and the agent's calls stay public with Entra authentication | [ADR-0007](docs/adr/ADR-0007-network-isolation.md) |
 
 ## Try it
@@ -162,6 +169,9 @@ azd env get-values > .env
 PYTHONPATH=services/mcp-server:scripts/test-data uv run python scripts/test-data/load_scenario.py   # incident XYZ001
 azd ai agent invoke sentinel-investigator "Investigate the incident XYZ001 and show me the script which was used to trigger it"
 ```
+
+`azd ai agent invoke` waits for the answer, which suits questions under about 5 minutes; for longer ones send a
+background response and poll it, as [eval/run_benchmark.py](eval/run_benchmark.py) does ([G43](GOTCHAS.md)).
 
 Before the first incident, save the analytics rule *XYZ001* once in the Defender portal (**Investigation & response →
 Detection → Analytics**, [G41](GOTCHAS.md)); new lake rows become readable after 20 to 90 minutes ([G5](GOTCHAS.md)).
@@ -243,7 +253,7 @@ Lint and every folder's tests, no Azure needed: `bash scripts/check.sh`. Benchma
 |---|---|
 | [Findings](docs/FINDINGS.md) | The answer to each question, with links to the evidence |
 | [Experiments](docs/experiments/README.md) | One file per experiment: goal, steps, results, evidence |
-| [Gotchas](GOTCHAS.md) | 46 limits and quirks, each with its status and source |
+| [Gotchas](GOTCHAS.md) | 49 limits and quirks, each with its status and source |
 | [Decisions](docs/adr/README.md) | Why each design choice was made (ADRs) |
 | [Questions](docs/QUESTIONS.md) | What the spike set out to answer, and the status of each |
 | [Demo runbook](docs/DEMO-RUNBOOK.md) | How to show it, step by step |

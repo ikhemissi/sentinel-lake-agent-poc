@@ -3,9 +3,11 @@ Sentinel MCP server (ADR-0005, services/mcp-server/mcp_server.py), called with t
 the agent sends its own Azure Resource Manager, Log Analytics and Graph tokens with each call, and the server queries
 the Analytics tier or the lake (ADR-0001) with them. The model is called in Foundry with the same identity."""
 
+import asyncio
 import logging
 import os
 from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
@@ -85,16 +87,81 @@ RUN_LIMITS = FunctionInvocationConfiguration(max_function_calls=30, max_duration
 MODEL_MAX_RETRIES = 12
 
 
+# With BACKGROUND_RECOVERY, a model call is a background job of the model service: the host submits it once, then
+# polls it with no input. A rate-limited job ends "failed" instead of answering HTTP 429, so the SDK doesn't retry it
+# and the run ended with an empty answer (G49). The middleware remembers what each job was submitted with and, when a
+# poll finds it rate-limited, submits the same input again; the host then polls the new job (experiment 13).
+RATE_LIMITED_JOB_RETRY_DELAYS_SECONDS = (10, 20, 30, 45, 60, 60, 60, 60, 60, 60, 60, 60)
+
+logger = logging.getLogger("sentinel-investigator")
+
+
+@dataclass
+class SubmittedModelJob:
+    messages: list
+    options: dict
+    retries: int = 0
+
+
+# Jobs still running, by job id. Kept in memory: after a restart, recovery re-runs the turn from the start anyway.
+submitted_model_jobs: dict[str, SubmittedModelJob] = {}
+
+
+def job_id(response) -> str | None:
+    raw = getattr(response, "raw_representation", None)
+    return getattr(raw, "id", None)
+
+
+def is_running_job(response) -> bool:
+    return getattr(response, "continuation_token", None) is not None
+
+
+def is_rate_limited_job(response) -> bool:
+    """A background model job that the model service ended on its token rate limit."""
+    raw = getattr(response, "raw_representation", None)
+    error = getattr(raw, "error", None)
+    return getattr(raw, "status", None) == "failed" and getattr(error, "code", None) == "rate_limit_exceeded"
+
+
+def remember_if_running(response, job: SubmittedModelJob) -> None:
+    if is_running_job(response) and job_id(response):
+        submitted_model_jobs[job_id(response)] = job
+
+
+async def call_model_with_job_retries(context: ChatContext, call_next) -> None:
+    options = dict(context.options or {})
+    is_poll = "continuation_token" in options
+    submission = None if is_poll else SubmittedModelJob(list(context.messages), options)
+    await call_next()
+    if submission is not None:
+        remember_if_running(context.result, submission)
+    while is_rate_limited_job(context.result):
+        job = submitted_model_jobs.pop(job_id(context.result), None) or submission
+        if job is None or job.retries >= len(RATE_LIMITED_JOB_RETRY_DELAYS_SECONDS):
+            return
+        delay = RATE_LIMITED_JOB_RETRY_DELAYS_SECONDS[job.retries]
+        job.retries += 1
+        logger.warning("Model job rate-limited; submitting it again in %s s (retry %s)", delay, job.retries)
+        await asyncio.sleep(delay)
+        context.messages = list(job.messages)
+        context.options = {name: value for name, value in job.options.items() if name != "continuation_token"}
+        await call_next()
+        remember_if_running(context.result, job)
+    if is_poll and not is_running_job(context.result):
+        submitted_model_jobs.pop(job_id(context.result) or "", None)
+
+
 @chat_middleware
 async def call_model_without_streaming(context: ChatContext, call_next) -> None:
     """The hosting server always streams, but a streamed model call reports the token rate limit as an error event
     inside an HTTP 200 stream, which the SDK doesn't retry: concurrent runs failed (experiment 09, GOTCHAS G42).
-    Without streaming, the limit is an HTTP 429 with Retry-After, retried MODEL_MAX_RETRIES times."""
+    Without streaming, the limit is an HTTP 429 with Retry-After, retried MODEL_MAX_RETRIES times; a rate-limited
+    background job is resubmitted (G49)."""
     if not context.stream:
-        await call_next()
+        await call_model_with_job_retries(context, call_next)
         return
     context.stream = False
-    await call_next()
+    await call_model_with_job_retries(context, call_next)
     response = context.result
     context.stream = True
     context.result = ResponseStream(replay(response.to_updates()), finalizer=lambda _updates: response)

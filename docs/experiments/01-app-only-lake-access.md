@@ -44,8 +44,9 @@ All on 2026-12-10, query `LakeProbe_CL | where ProbeId == "<probe id>"`, time ra
   paths are cleanly separated, which is what the tier router relies on.
 - **The Foundry agent identity can hold the Graph application permission and use it**: the deployed hosted agent read the
   lake-only rows with its own identity, through its tier router (ADR-0002 B13 answered).
-- **Triage MCP refuses app-only tokens**: an app-only token for its audience is issued but rejected with 401 at
-  `initialize`, both for an app registration and for the **deployed agent's own identity**.
+- **Triage MCP answered 401 to the app-only tokens tried**, at `initialize`, both for an app registration and for the
+  **deployed agent's own identity**. Those tokens were for Sentinel Platform Services, not for the application Triage
+  takes tokens for: see the [correction](#correction-2026-12-31).
 
 ## Retest 2026-12-29
 
@@ -112,3 +113,21 @@ when the resource app gets app roles ([retest plan](../RETEST-PLAN.md)).
 assignment, two workspace role assignments, secret and Key Vault secret (`azd provision` with the file removed,
 8 destroyed, 10:50 UTC); the agent's temporary probe tool (deployed as version 24 at 11:03, removed with version 25 at
 11:07 UTC, which lists only its usual tools).
+
+## Correction 2026-12-31
+
+The app-only tests above, on 2026-12-10 and 2026-12-29, used tokens for Sentinel Platform Services (`4500ebfb-…/.default`).
+They do not show how Triage treats app-only tokens:
+
+- **A user's token for that audience gets the same 401** from Triage (delegated `SentinelPlatform.DelegatedAccess`, from our
+  own app registration).
+- **Triage takes tokens for the application *Microsoft Defender Mcp*** (`7b7b3966-1961-47b5-b080-43ca5482e21c`), scope
+  `https://sentinel.microsoft.com/mcp/triage/MCP.Read.All`: the same user and app registration then got 27 tools and ran a
+  hunting query. The 401 answer names the metadata that lists this scope
+  (`https://sentinel.microsoft.com/mcp/triage/.well-known/oauth-protected-resource`). The metadata read in
+  [experiment 00](00-environment.md) step 17, at another address, lists the Sentinel Platform Services scope.
+- **App-only access to Triage is therefore open again.** Microsoft Defender Mcp exposes one delegated scope and no app role,
+  so an app-only token would carry no permission; whether Triage accepts one was not tested.
+
+What the POC runs is unchanged: the agent reads the lake through Graph advanced hunting with its own identity. The user
+route is shown in a follow-up sample.

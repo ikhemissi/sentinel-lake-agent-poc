@@ -8,8 +8,8 @@
   investigates Sentinel incidents across the Analytics tier and the data lake. It answered the reference question in
   under 2 minutes and rebuilt a cross-source incident story from 8 sources ([02](experiments/02-reference-question.md),
   [03](experiments/03-cross-source-investigation.md)).
-- **Not through the standard Sentinel MCP server.** Its Triage collection reads the lake but rejects app-only tokens
-  (401), and its Data exploration collection isn't available to tenants onboarded after September 2026. The app-only
+- **Not through the standard Sentinel MCP server.** App-only access to its Triage collection was not shown
+  ([correction](experiments/01-app-only-lake-access.md#correction-2026-12-31)), and its Data exploration collection isn't available to tenants onboarded after September 2026. The app-only
   agent reaches the lake through **Microsoft Graph advanced hunting** ([01](experiments/01-app-only-lake-access.md)).
 - **Analytics first, lake only when needed, decided in code:** a router splits each query at the Analytics retention,
   and a lake expansion searches lake-only sources for a host, IP, user or domain, counting before reading. Every query
@@ -43,10 +43,9 @@ Data exploration collection and the lake KQL API are not available (404 `TenantN
 Triage collection answers with a delegated token: 185 tables, `SecurityIncident` queryable (step 18). Lake-only rows
 are readable about 90 minutes after ingestion through Triage (user token) and through Graph advanced hunting **app-only**
 (3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). The deployed hosted
-agent read them with its **own identity**, through its tier router (36.9 s end to end). Triage MCP rejects an
-app-only token with 401 ([GOTCHAS](../GOTCHAS.md) G19), so the standard MCP server serves only user-delegated agents.
-Retested on 2026-12-29 ([01](experiments/01-app-only-lake-access.md#retest-2026-12-29)): Triage still answers 401 to an
-app-only token, from the test app and from the deployed agent's identity; the Sentinel MCP connector's service-principal connection is accepted by Entra, but its only Logic Apps
+agent read them with its **own identity**, through its tier router (36.9 s end to end). Triage MCP answered
+401 to the app-only tokens tried on 2026-12-10 and [2026-12-29](experiments/01-app-only-lake-access.md#retest-2026-12-29), which were for another audience than the one it
+takes ([correction](experiments/01-app-only-lake-access.md#correction-2026-12-31), [GOTCHAS](../GOTCHAS.md) G19): app-only access to Triage is open. On 2026-12-29, the Sentinel MCP connector's service-principal connection is accepted by Entra, but its only Logic Apps
 action answered 404 `TenantNotFound` in this tenant; Graph advanced hunting still reads a lake-only table app-only. Cost and latency: not measured yet.
 
 ### Q1.4 — Which limits and quirks matter for a production design?
@@ -55,7 +54,7 @@ action answered 404 `TenantNotFound` in this tenant; Graph advanced hunting stil
 
 | Area | What matters | Design consequence |
 |---|---|---|
-| Access path | For tenants onboarded after September 2026, the MCP Data exploration collection and the lake KQL API answer `TenantNotFound`; MCP Triage reads the lake but rejects app-only tokens (G17–G19) | An app-only agent reaches the lake through Graph advanced hunting (`ThreatHunting.Read.All`); MCP fits user-delegated agents |
+| Access path | For tenants onboarded after September 2026, the MCP Data exploration collection and the lake KQL API answer `TenantNotFound`; app-only access to MCP Triage was not shown (G17–G19) | An app-only agent reaches the lake through Graph advanced hunting (`ThreatHunting.Read.All`); MCP fits user-delegated agents |
 | Freshness | New tables and tier changes reach the lake after 90–120 minutes (G5); the ingestion API can't backdate more than 2 days (G24) | Route recent data to Analytics; load demo data two hours ahead |
 | Query window | Graph advanced hunting looks back 30 days unless `Timespan` is set, silently (G22) | Always send the time range |
 | Latency | Lake queries 3–10 s each, Analytics about 0.5 s (G27); investigations take 17 s to 4 minutes ([04](experiments/04-benchmark.md)) | Analytics first, split at the retention boundary, count before reading lake tables |

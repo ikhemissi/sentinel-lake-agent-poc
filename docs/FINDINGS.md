@@ -45,7 +45,7 @@ are readable about 90 minutes after ingestion through Triage (user token) and th
 (3.35 s for 5 rows), but not through the Log Analytics query API ([01](experiments/01-app-only-lake-access.md)). The deployed hosted
 agent read them with its **own identity**, through its tier router (36.9 s end to end). Triage MCP answered
 401 to the app-only tokens tried on 2026-12-10 and [2026-12-29](experiments/01-app-only-lake-access.md#retest-2026-12-29), which were for another audience than the one it
-takes ([correction](experiments/01-app-only-lake-access.md#correction-2026-12-31), [GOTCHAS](../GOTCHAS.md) G19): app-only access to Triage is open. On 2026-12-29, the Sentinel MCP connector's service-principal connection is accepted by Entra, but its only Logic Apps
+takes ([correction](experiments/01-app-only-lake-access.md#correction-2026-12-31), [GOTCHAS](../GOTCHAS.md) G19): app-only access to Triage is open. On 2026-12-29, the Sentinel MCP connector's service-principal connection was accepted by Entra, but its only Logic Apps
 action answered 404 `TenantNotFound` in this tenant; Graph advanced hunting still reads a lake-only table app-only. Cost and latency: not measured yet.
 
 ### Q1.4 — Which limits and quirks matter for a production design?

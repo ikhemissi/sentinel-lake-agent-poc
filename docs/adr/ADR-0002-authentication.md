@@ -11,8 +11,8 @@ Only a service principal or a managed identity may be used: no On-Behalf-Of, no 
 |---|---|---|---|
 | B1 | Each Foundry hosted agent gets its own Entra identity (agent identity) at deployment, used for model calls, tools and downstream Azure services; without a user token, the agent acts with its own identity | confirmed | [Hosted agents](https://learn.microsoft.com/azure/foundry/agents/concepts/hosted-agents) |
 | B2 | Sentinel MCP tools may be used by "users, managed identities, or service principals" with at least Security Reader | confirmed (prerelease) for the Data exploration collection, which integrated-onboarding tenants can't use ([ADR-0001](ADR-0001-mcp-or-api.md) A1) | [Data exploration collection](https://learn.microsoft.com/azure/sentinel/datalake/sentinel-mcp-data-exploration-tool) |
-| B3 | The token audience for the Sentinel MCP collections | confirmed: `4500ebfb-89b6-4b14-a480-7f749797bfcd/.default` (Sentinel Platform Services), listed in the Triage collection's protected-resource metadata. The resource app exposes **one delegated scope**, `SentinelPlatform.DelegatedAccess`, and **no app roles** | [Experiment 00](../experiments/00-environment.md) step 17 |
-| B4 | The Sentinel MCP Triage collection accepts an app-only token | **not accepted** for an app registration and for the hosted agent's identity: token issued (no roles), 401 at `initialize` | [Experiment 01](../experiments/01-app-only-lake-access.md) |
+| B3 | The token audience for the Sentinel MCP collections | confirmed: `4500ebfb-89b6-4b14-a480-7f749797bfcd/.default` (Sentinel Platform Services), for the Data exploration collection. **Corrected 2026-12-31:** the Triage collection takes tokens for *Microsoft Defender Mcp*, scope `https://sentinel.microsoft.com/mcp/triage/MCP.Read.All`. The resource app exposes **one delegated scope**, `SentinelPlatform.DelegatedAccess`, and **no app roles** | [Experiment 00](../experiments/00-environment.md) step 17 |
+| B4 | The Sentinel MCP Triage collection accepts an app-only token | **open** (corrected 2026-12-31): the 401 answers were for tokens of another audience | [Experiment 01](../experiments/01-app-only-lake-access.md#correction-2026-12-31) |
 | B5 | Foundry MCP connections support `project-managed-identity` and `agentic-identity` authentication with an audience | confirmed | [MCP tools in Foundry](https://learn.microsoft.com/azure/foundry/agents/how-to/tools/model-context-protocol) |
 | B6 | Lake KQL REST API | not usable: 404 `TenantNotFound` for integrated-onboarding tenants | [Experiment 00](../experiments/00-environment.md) step 12 |
 | B7 | The Log Analytics query API needs a read role on the workspace (the example uses Reader); role changes take minutes to apply | confirmed | [Access the API](https://learn.microsoft.com/azure/azure-monitor/logs/api/access-api) |
@@ -33,7 +33,7 @@ Roles of the agent identity (to be confirmed by experiment 01):
 | Target | Role | Scope | Status |
 |---|---|---|---|
 | Lake (app-only) | Microsoft Graph `ThreatHunting.Read.All` (application permission, admin consent) | Tenant | documented for apps (B12); for agent identities unknown (B13) |
-| Sentinel MCP Triage (comparison) | Delegated `SentinelPlatform.DelegatedAccess` for the signed-in analyst; app-only unlikely (B4) | Tenant | to be tested |
+| Sentinel MCP Triage (comparison) | Delegated `MCP.Read.All` of Microsoft Defender Mcp for the signed-in analyst; app-only open (B4) | Tenant | to be tested |
 | Log Analytics query API (Analytics tier) | Log Analytics Reader | The Sentinel workspace | assumed (B7 names Reader; Log Analytics Reader is the narrower data-read role) |
 | Foundry model | Azure AI User | The Foundry project | assumed |
 | Application Insights | Monitoring Metrics Publisher | The Application Insights resource | confirmed (B8) |

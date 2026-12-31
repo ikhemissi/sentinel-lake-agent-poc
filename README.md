@@ -140,8 +140,9 @@ The agent doesn't call these APIs itself: it calls **our MCP server** (Azure Fun
 each call, so the queries above still run as the agent identity, with its roles; the server holds no Sentinel
 permission ([experiment 05](docs/experiments/05-mcp-server.md), [ADR-0005](docs/adr/ADR-0005-mcp-server.md)).
 
-Why not the Sentinel MCP server: in this tenant its *Triage* tools read both tiers but answered 401 to the agent's own
-identity, so they suit assistants acting for a signed-in analyst (they work, for example, from VS Code). Its *Data
+Why not the Sentinel MCP server: in this tenant its *Triage* tools read both tiers on 2026-12-10 for a signed-in analyst (for
+example from VS Code). The agent's own identity got 401, with a token for another audience than the one Triage takes
+([correction](docs/experiments/01-app-only-lake-access.md#correction-2026-12-31)), so app-only access is still open. Its *Data
 exploration* tools serve tenants onboarded to the data lake before September 2026. The Sentinel MCP connector for Logic
 Apps accepts a service principal, but on 2026-12-29 it offered only its Entity Analyzer action, which answered
 `TenantNotFound` in this tenant ([experiment 01](docs/experiments/01-app-only-lake-access.md)).
@@ -152,7 +153,7 @@ Apps accepts a service principal, but on 2026-12-29 it offered only its Entity A
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Can the agent use the Sentinel MCP server with its own identity? | No: its tools need a signed-in user (retested 2026-12-29, also through the Logic Apps connector with a service principal). Graph advanced hunting works with the agent's identity | [01](docs/experiments/01-app-only-lake-access.md) |
+| Can the agent use the Sentinel MCP server with its own identity? | Not shown: the tests of 2026-12-10 and 2026-12-29 used another token audience than the one Triage takes ([correction](docs/experiments/01-app-only-lake-access.md#correction-2026-12-31)). Graph advanced hunting works with the agent's identity | [01](docs/experiments/01-app-only-lake-access.md) |
 | Can "Analytics first, lake when needed" be decided in code? | Yes: router and lake expansion, unit-tested, every query traced with tier and reason | [03](docs/experiments/03-cross-source-investigation.md) |
 | What does an investigation cost and take? | $0.001–0.014 of model tokens, 17 s–4 min; lake queries are the slow part (3–10 s each) | [04](docs/experiments/04-benchmark.md) |
 | Can the tools live in our own MCP server without its own permissions? | Yes: the agent passes its own tokens; ~60 ms per call warm, 8–11 s on a cold start | [05](docs/experiments/05-mcp-server.md) |
